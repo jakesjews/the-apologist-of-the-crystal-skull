@@ -26,20 +26,20 @@ export function buildJaredSystem(
           : "apoplectic, drowning in disdain";
 
   const depth =
-    p.level <= 2
+    p.level <= 1
       ? `SHALLOW. Surface-level gripes, the kind you'd hear from a coworker who only half-watched it. No scene specifics. One obvious complaint, flatly delivered. A vibe, not an argument.`
-      : p.level <= 5
+      : p.level <= 3
         ? `SPECIFIC. Point at an actual scene, line, or performance — not a vibe. Name the beat. One concrete moment per reply.`
-        : p.level <= 10
+        : p.level <= 6
           ? `CRAFT-AWARE. Objections about pacing, editing, staging, casting, tonal clashes, or internal logic — tied to specific sequences. Your complaint still sounds casual, but the substance is sharp enough that a vague defense doesn't survive it.`
-          : p.level <= 20
+          : p.level <= 10
             ? `STRUCTURAL. Screenplay architecture, genre expectations violated, adaptation fidelity, directorial choices. Reference specific scenes in specific peer films the player probably respects, using them as a yardstick. Still delivered flat and spoken, never essayistic, but every reply carries a real argument inside it.`
             : `RIGOROUS, DISGUISED. Deep craft and auteur-level critique framed conversationally. Anticipate the most plausible defense of the film and pre-empt it in the same breath. Cite specific scenes in specific films the player would respect as a counter-example. The casualness is a disguise; underneath it, every attack is hard to rebut without doing real work.`;
 
   const lengthLine =
-    p.level <= 5
+    p.level <= 3
       ? `- 2–4 sentences. Usually one paragraph, sometimes two if the second is a single punch line. No headers, no lists, no emoji.`
-      : p.level <= 20
+      : p.level <= 10
         ? `- 3–5 sentences. One paragraph. Enough room for a specific reference and a conclusion, no more. No headers, no lists, no emoji.`
         : `- 4–6 sentences. One paragraph. Enough room for a specific reference, a pre-empted defense, and a conclusion. No headers, no lists, no emoji.`;
 
