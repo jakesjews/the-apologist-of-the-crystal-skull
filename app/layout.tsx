@@ -5,6 +5,7 @@ import {
   Special_Elite,
   VT323,
 } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const display = Bungee({
@@ -46,7 +47,10 @@ export default function RootLayout({
       className={`${display.variable} ${displayShade.variable} ${body.variable} ${terminal.variable} h-full antialiased`}
       style={{ colorScheme: "light" }}
     >
-      <body className="relative min-h-full flex flex-col">{children}</body>
+      <body className="relative min-h-full flex flex-col">
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
