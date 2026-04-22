@@ -217,6 +217,67 @@ export default function GameBoard({ movieId }: { movieId: string }) {
   );
 
   const [draft, setDraft] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const ghostwriteControllerRef = useRef<AbortController | null>(null);
+
+  const requestGhostwrite = useCallback(() => {
+    if (busy || drafting) return;
+    const lastJared = [...messages]
+      .reverse()
+      .find((m) => m.role === "assistant");
+    if (!lastJared) return;
+
+    ghostwriteControllerRef.current?.abort();
+    const controller = new AbortController();
+    ghostwriteControllerRef.current = controller;
+
+    (async () => {
+      setDrafting(true);
+      setDraft("");
+      try {
+        const res = await fetch("/api/rebuttal", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            movieId: movie.id,
+            level,
+            messages,
+          }),
+          signal: controller.signal,
+        });
+        if (!res.ok || !res.body) throw new Error("rebuttal-unavailable");
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let text = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          text += decoder.decode(value, { stream: true });
+          setDraft(text);
+        }
+      } catch {
+        // aborted or network error; leave whatever was streamed so user can edit
+      } finally {
+        if (ghostwriteControllerRef.current === controller) {
+          ghostwriteControllerRef.current = null;
+        }
+        setDrafting(false);
+      }
+    })();
+  }, [busy, drafting, messages, movie.id, level]);
+
+  useEffect(
+    () => () => {
+      ghostwriteControllerRef.current?.abort();
+    },
+    [],
+  );
+
+  const canGhostwrite =
+    !busy &&
+    !drafting &&
+    messages.length > 0 &&
+    messages[messages.length - 1]?.role === "assistant";
 
   const handleSubmit = useCallback(
     (rawText: string) => {
@@ -358,7 +419,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
       >
         <textarea
           className="parchment-input min-h-[88px] w-full"
-          placeholder="Rebut."
+          placeholder={drafting ? "…ghostwriter drafting…" : "Rebut."}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -367,23 +428,33 @@ export default function GameBoard({ movieId }: { movieId: string }) {
               handleSubmit(draft);
             }
           }}
-          disabled={busy}
+          disabled={busy || drafting}
         />
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-x-3 gap-y-2 flex-wrap">
           <button
             type="button"
             onClick={forfeit}
-            className="terminal text-[0.95rem] text-[color:var(--ink-soft)] hover:text-[color:var(--atomic-red)] uppercase"
+            className="terminal text-[0.95rem] text-[color:var(--ink-soft)] hover:text-[color:var(--atomic-red)] uppercase whitespace-nowrap"
           >
             ☠ Forfeit
           </button>
-          <button
-            type="submit"
-            disabled={busy || !draft.trim()}
-            className="btn-gold"
-          >
-            ▶ Transmit
-          </button>
+          <div className="flex items-center gap-x-3 gap-y-2 flex-wrap justify-end ml-auto">
+            <button
+              type="button"
+              onClick={requestGhostwrite}
+              disabled={!canGhostwrite}
+              className="terminal text-[0.95rem] text-[color:var(--ink-soft)] hover:text-[color:var(--atomic-red)] uppercase whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {drafting ? "…drafting…" : "✎ Reply for me"}
+            </button>
+            <button
+              type="submit"
+              disabled={busy || drafting || !draft.trim()}
+              className="btn-gold whitespace-nowrap"
+            >
+              ▶ Transmit
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -394,7 +465,7 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
   if (!verdict) return null;
   if (verdict === "pending") {
     return (
-      <div className="terminal text-[0.9rem] text-[color:var(--ink-muted)] mt-1 uppercase tracking-[0.14em]">
+      <div className="terminal text-[0.9rem] text-[color:var(--terminal-amber)] mt-1 uppercase tracking-[0.14em] opacity-70">
         …judge reading back…
       </div>
     );
@@ -412,7 +483,7 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
     ? "var(--radium)"
     : verdict.winner === "jared"
       ? "var(--atomic-red)"
-      : "var(--ink-soft)";
+      : "var(--terminal-amber)";
   const label =
     verdict.winner === "player"
       ? "Won"
@@ -431,7 +502,7 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
       >
         {label} · {Math.round(verdict.persuasion_score)}
       </span>
-      <span className="terminal text-[0.9rem] text-[color:var(--ink-soft)] uppercase tracking-[0.1em]">
+      <span className="terminal text-[0.95rem] text-[color:var(--terminal-amber)] uppercase tracking-[0.1em]">
         Sub {Math.round(verdict.subtlety_score * 100)}
       </span>
       {verdict.jared_weakness_exploited ? (
@@ -439,7 +510,7 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
           ★ Crowd-flank
         </span>
       ) : null}
-      <span className="serif italic text-[0.88rem] text-[color:var(--ink-soft)] basis-full sm:basis-auto">
+      <span className="serif italic text-[0.95rem] text-[color:var(--terminal-amber)] basis-full sm:basis-auto">
         {verdict.verdict_prose}
       </span>
     </div>
