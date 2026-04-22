@@ -45,9 +45,18 @@ export async function POST(req: Request) {
   const diff = profile(parsed.data.level);
   const result = streamText({
     model: jaredModel(),
-    system: buildJaredSystem(movie, diff),
-    prompt:
-      "Open the argument. Launch into your ONE opening complaint, no preamble, no greeting. Keep it to 2–4 sentences, one focused point.",
+    messages: [
+      {
+        role: "system",
+        content: buildJaredSystem(movie, diff),
+        providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+      },
+      {
+        role: "user",
+        content:
+          "Open the argument. Launch into your ONE opening complaint, no preamble, no greeting. Keep it to 2–4 sentences, one focused point.",
+      },
+    ],
     temperature: 0.75 + diff.jaredIntensity * 0.15,
     maxOutputTokens: 240,
   });

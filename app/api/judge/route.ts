@@ -53,9 +53,20 @@ export async function POST(req: Request) {
   try {
     const { output: verdict } = await generateText({
       model: judgeModel(),
-      system,
       output: Output.object({ schema: VerdictSchema }),
-      prompt: `The completed argument transcript follows. Render your verdict per the rubric for level ${diff.level}.\n\n${transcriptBlock}`,
+      messages: [
+        {
+          role: "system",
+          content: system,
+          providerOptions: {
+            anthropic: { cacheControl: { type: "ephemeral" } },
+          },
+        },
+        {
+          role: "user",
+          content: `The completed argument transcript follows. Render your verdict per the rubric for level ${diff.level}.\n\n${transcriptBlock}`,
+        },
+      ],
       temperature: 0.2,
       maxOutputTokens: 1400,
     });

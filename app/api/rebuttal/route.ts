@@ -1,4 +1,9 @@
-import { convertToModelMessages, streamText, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  streamText,
+  type ModelMessage,
+  type UIMessage,
+} from "ai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -51,10 +56,28 @@ export async function POST(req: Request) {
   })) as UIMessage[];
   const modelMessages = await convertToModelMessages(flipped);
 
+  const cached: ModelMessage[] = [
+    {
+      role: "system",
+      content: buildAdvocateSystem(movie),
+      providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+    },
+    ...modelMessages,
+  ];
+  const tail = cached[cached.length - 1];
+  if (tail && tail.role !== "system") {
+    cached[cached.length - 1] = {
+      ...tail,
+      providerOptions: {
+        ...tail.providerOptions,
+        anthropic: { cacheControl: { type: "ephemeral" } },
+      },
+    };
+  }
+
   const result = streamText({
     model: jaredModel(),
-    system: buildAdvocateSystem(movie),
-    messages: modelMessages,
+    messages: cached,
     temperature: 0.6,
     maxOutputTokens: 320,
   });
