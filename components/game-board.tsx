@@ -22,13 +22,12 @@ import {
   MessageResponse,
 } from "@/components/ai-elements/message";
 import { levelLabel } from "@/lib/difficulty";
-import { MOVIES } from "@/lib/movies";
+import { getMovie, MOVIES } from "@/lib/movies";
 import type { Verdict } from "@/lib/schema";
 
 import { JaredFace, JaredMood, moodFor, type MoodFrame } from "./jared-mood";
 
-const MOVIE = MOVIES[0];
-const STORAGE_KEY = "apologist.progress.v1";
+const STORAGE_KEY_PREFIX = "apologist.progress.v1";
 
 type Progress = { highestLevel: number; streak: number; humiliation: number };
 const DEFAULT_PROGRESS: Progress = {
@@ -50,21 +49,26 @@ function messageText(m: UIMessage): string {
     .join("\n\n");
 }
 
-export default function GameBoard() {
+export default function GameBoard({ movieId }: { movieId: string }) {
+  const movie = getMovie(movieId) ?? MOVIES[0];
+  const storageKey = `${STORAGE_KEY_PREFIX}:${movie.id}`;
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState<Progress>(DEFAULT_PROGRESS);
   const [openingStreaming, setOpeningStreaming] = useState(false);
   const [verdicts, setVerdicts] = useState<Record<string, InlineVerdict>>({});
   const [moodByMsg, setMoodByMsg] = useState<Record<string, MoodFrame>>({});
 
-  const saveProgress = useCallback((next: Progress) => {
-    setProgress(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-  }, []);
+  const saveProgress = useCallback(
+    (next: Progress) => {
+      setProgress(next);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+    },
+    [storageKey],
+  );
 
   // Transport is intentionally stable across level changes — handleSubmit
   // passes the current level in the per-call body, so rebuilding the transport
@@ -73,9 +77,9 @@ export default function GameBoard() {
     () =>
       new DefaultChatTransport({
         api: "/api/jared",
-        body: () => ({ movieId: MOVIE.id }),
+        body: () => ({ movieId: movie.id }),
       }),
-    [],
+    [movie.id],
   );
 
   const { messages, sendMessage, status, setMessages, clearError } = useChat({
@@ -94,7 +98,7 @@ export default function GameBoard() {
           const res = await fetch("/api/jared/opening", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ movieId: MOVIE.id, level: atLevel }),
+            body: JSON.stringify({ movieId: movie.id, level: atLevel }),
             signal: controller.signal,
           });
           if (!res.ok || !res.body) throw new Error("opening-unavailable");
@@ -123,7 +127,7 @@ export default function GameBoard() {
         }
       })();
     },
-    [setMessages],
+    [movie.id, setMessages],
   );
 
   // Boot: read localStorage once, then kick off the opener at the restored level.
@@ -133,7 +137,7 @@ export default function GameBoard() {
     bootedRef.current = true;
     let startLevel = 1;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<Progress>;
         setProgress({ ...DEFAULT_PROGRESS, ...parsed });
@@ -149,7 +153,7 @@ export default function GameBoard() {
     return () => {
       openerControllerRef.current?.abort();
     };
-  }, [startOpener]);
+  }, [startOpener, storageKey]);
 
   const busy =
     openingStreaming || status === "submitted" || status === "streaming";
@@ -181,7 +185,7 @@ export default function GameBoard() {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            movieId: MOVIE.id,
+            movieId: movie.id,
             level,
             messages: [jaredMsg, playerMsg],
           }),
@@ -209,7 +213,7 @@ export default function GameBoard() {
         }));
       }
     },
-    [level, progress, saveProgress],
+    [movie.id, level, progress, saveProgress],
   );
 
   const [draft, setDraft] = useState("");
@@ -230,10 +234,10 @@ export default function GameBoard() {
       } as UIMessage;
 
       if (lastJared) void judgeExchange(lastJared, playerMsg);
-      void sendMessage({ text }, { body: { movieId: MOVIE.id, level } });
+      void sendMessage({ text }, { body: { movieId: movie.id, level } });
       setDraft("");
     },
-    [busy, clearError, judgeExchange, level, messages, sendMessage],
+    [movie.id, busy, clearError, judgeExchange, level, messages, sendMessage],
   );
 
   const forfeit = useCallback(() => {
@@ -279,7 +283,7 @@ export default function GameBoard() {
             <span className="dot" />
             Intercepting Jared
           </span>
-          <span>vs. {MOVIE.title}</span>
+          <span>vs. {movie.title}</span>
         </div>
         <Conversation className="flex-1 min-h-0">
           <ConversationContent className="!px-5 !py-5 !gap-5">

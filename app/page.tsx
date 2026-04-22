@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { MOVIES } from "@/lib/movies";
+
 export default function Home() {
   return (
     <main className="relative z-10 flex-1 w-full mx-auto max-w-3xl px-6 pt-8 pb-24">
@@ -66,7 +68,7 @@ export default function Home() {
             </span>
           </h1>
           <div className="mt-3 border-t-2 border-b-2 border-[color:var(--ink)] py-1.5 display text-[0.95rem] text-[color:var(--ink)] tracking-[0.2em]">
-            of the Kingdom of the Crystal Skull
+            Select Your Defendant
           </div>
 
           <div className="mt-8 max-w-[44ch]">
@@ -82,10 +84,44 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="mt-10">
-            <Link href="/play" className="btn-gold">
-              ▶ Begin Transmission
-            </Link>
+          <div className="mt-10 border-t-2 border-[color:var(--ink)] pt-5">
+            <div className="flex items-baseline justify-between mb-3">
+              <span className="display text-[0.95rem] tracking-[0.2em] text-[color:var(--ink)]">
+                Case Docket
+              </span>
+              <span className="terminal text-[0.95rem] text-[color:var(--ink-soft)]">
+                {MOVIES.length.toString().padStart(2, "0")} on file
+              </span>
+            </div>
+
+            <ol className="flex flex-col">
+              {MOVIES.map((m, i) => (
+                <li key={m.id}>
+                  <Link
+                    href={{ pathname: "/play", query: { movie: m.id } }}
+                    className="group grid grid-cols-[auto_1fr_auto] items-baseline gap-3 sm:gap-5 border-t border-dashed border-[color:var(--ink)] py-3 hover:bg-[color:var(--atomic-red)]/10 focus-visible:bg-[color:var(--atomic-red)]/10 focus:outline-none transition-colors"
+                  >
+                    <span className="terminal text-[1rem] text-[color:var(--ink-soft)] tabular-nums">
+                      №{(i + 1).toString().padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="display text-[0.95rem] sm:text-[1.05rem] tracking-[0.08em] text-[color:var(--ink)] group-hover:text-[color:var(--atomic-red)] group-focus-visible:text-[color:var(--atomic-red)] uppercase block leading-tight">
+                        {m.title}
+                      </span>
+                      <span className="terminal text-[0.95rem] text-[color:var(--ink-soft)] block mt-0.5">
+                        {m.year} · {m.director}
+                      </span>
+                    </span>
+                    <span
+                      className="display text-[0.85rem] tracking-[0.2em] text-[color:var(--ink-soft)] group-hover:text-[color:var(--atomic-red)] group-focus-visible:text-[color:var(--atomic-red)] whitespace-nowrap"
+                      aria-hidden
+                    >
+                      ▶ Defend
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>

@@ -3,9 +3,6 @@ export type Movie = {
   title: string;
   year: number;
   director: string;
-  tagline: string;
-  commonComplaints: string[];
-  hiddenStrengths: string[];
   locked: boolean;
 };
 
@@ -15,24 +12,104 @@ export const MOVIES: Movie[] = [
     title: "Indiana Jones and the Kingdom of the Crystal Skull",
     year: 2008,
     director: "Steven Spielberg",
-    tagline: "Defend the fourth crusade of Dr. Jones.",
-    commonComplaints: [
-      "the nuked fridge",
-      "CGI gophers and monkey-swinging Mutt",
-      "interdimensional beings / aliens",
-      "Shia LaBeouf as Mutt Williams",
-      "aging Indy, a quarter-century later",
-      "the tone feels un-Indy compared to Raiders / Last Crusade",
-    ],
-    hiddenStrengths: [
-      "fits perfectly as a 1950s sci-fi B-movie pastiche, like Raiders was to 1930s serials",
-      "earnest engagement with Cold War / Red Scare anxiety and mid-century pulp",
-      "the Peruvian / jungle location work and practical stunts in the warehouse and factory raid",
-      "thematic focus on aging, legacy, and passing the torch to the next generation",
-      "Karen Allen's return as Marion grounds the emotional stakes",
-      "John Williams' score remains lush and mythic",
-      "crystal skulls tie back to real 19th/20th-century occult archaeology hoaxes — on-theme pulp",
-    ],
+    locked: false,
+  },
+  {
+    id: "phantom-menace",
+    title: "Star Wars: Episode I – The Phantom Menace",
+    year: 1999,
+    director: "George Lucas",
+    locked: false,
+  },
+  {
+    id: "attack-of-the-clones",
+    title: "Star Wars: Episode II – Attack of the Clones",
+    year: 2002,
+    director: "George Lucas",
+    locked: false,
+  },
+  {
+    id: "revenge-of-the-sith",
+    title: "Star Wars: Episode III – Revenge of the Sith",
+    year: 2005,
+    director: "George Lucas",
+    locked: false,
+  },
+  {
+    id: "force-awakens",
+    title: "Star Wars: Episode VII – The Force Awakens",
+    year: 2015,
+    director: "J.J. Abrams",
+    locked: false,
+  },
+  {
+    id: "last-jedi",
+    title: "Star Wars: Episode VIII – The Last Jedi",
+    year: 2017,
+    director: "Rian Johnson",
+    locked: false,
+  },
+  {
+    id: "rise-of-skywalker",
+    title: "Star Wars: Episode IX – The Rise of Skywalker",
+    year: 2019,
+    director: "J.J. Abrams",
+    locked: false,
+  },
+  {
+    id: "rogue-one",
+    title: "Rogue One: A Star Wars Story",
+    year: 2016,
+    director: "Gareth Edwards",
+    locked: false,
+  },
+  {
+    id: "hobbit-unexpected-journey",
+    title: "The Hobbit: An Unexpected Journey",
+    year: 2012,
+    director: "Peter Jackson",
+    locked: false,
+  },
+  {
+    id: "hobbit-desolation-of-smaug",
+    title: "The Hobbit: The Desolation of Smaug",
+    year: 2013,
+    director: "Peter Jackson",
+    locked: false,
+  },
+  {
+    id: "hobbit-battle-of-five-armies",
+    title: "The Hobbit: The Battle of the Five Armies",
+    year: 2014,
+    director: "Peter Jackson",
+    locked: false,
+  },
+  {
+    id: "a-knights-tale",
+    title: "A Knight's Tale",
+    year: 2001,
+    director: "Brian Helgeland",
+    locked: false,
+  },
+  {
+    id: "cast-away",
+    title: "Cast Away",
+    year: 2000,
+    director: "Robert Zemeckis",
+    locked: false,
+  },
+  {
+    id: "prometheus",
+    title: "Prometheus",
+    year: 2012,
+    director: "Ridley Scott",
+    locked: false,
+  },
+  {
+    id: "the-patriot",
+    title: "The Patriot",
+    year: 2000,
+    director: "Roland Emmerich",
     locked: false,
   },
 ];
