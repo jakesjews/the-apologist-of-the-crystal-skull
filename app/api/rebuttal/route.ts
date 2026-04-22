@@ -78,7 +78,6 @@ export async function POST(req: Request) {
   const result = streamText({
     model: jaredModel(),
     messages: cached,
-    temperature: 0.8,
     maxOutputTokens: 320,
   });
 

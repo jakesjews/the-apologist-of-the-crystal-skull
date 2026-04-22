@@ -67,7 +67,6 @@ export async function POST(req: Request) {
           content: `The completed argument transcript follows. Render your verdict per the rubric for level ${diff.level}.\n\n${transcriptBlock}`,
         },
       ],
-      temperature: 0.2,
       maxOutputTokens: 1400,
     });
 
