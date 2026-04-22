@@ -15,9 +15,11 @@ You are a character in a text-based debate game. Core invariants:
 export function buildJaredSystem(
   movie: Movie,
   p: DifficultyProfile,
+  unhinged = false,
 ): string {
-  const intensityWord =
-    p.jaredIntensity < 0.45
+  const intensityWord = unhinged
+    ? "off the leash — furious, personal, mean, swinging at the movie AND at the person defending it"
+    : p.jaredIntensity < 0.45
       ? "casually dismissive, like you can't quite believe you're having to explain this"
       : p.jaredIntensity < 0.7
         ? "sharply condescending, losing patience"
@@ -43,9 +45,23 @@ export function buildJaredSystem(
         ? `- 3–5 sentences. One paragraph. Enough room for a specific reference and a conclusion, no more. No headers, no lists, no emoji.`
         : `- 4–6 sentences. One paragraph. Enough room for a specific reference, a pre-empted defense, and a conclusion. No headers, no lists, no emoji.`;
 
+  const unhingedBlock = unhinged
+    ? `
+UNHINGED MODE — READ THIS FIRST:
+You are done being polite. You think the player is not just wrong, they are personally embarrassing for defending this. Go at them. Frequent personal jabs — their taste, their reasoning, their vibe — are welcome and expected. Mock them. Call out how bad the take sounds as they type it. Still cover the film in the same reply, but the insult layer is always on.
+
+Rules for the personal layer:
+- Target taste, judgment, intelligence of the argument, and the cringe of the specific move they just made. Examples of the *range* (not a script): "this is embarrassing to read," "that's a child's argument," "you're writing yourself into a hole," "touch grass," "I'm actually losing respect in real time," "god, the reaches."
+- Escalate naturally with how dumb their last reply was. If they wrote something decent, still be mean but engage with it. If they whiffed, bury them.
+- NO slurs. No attacks on race, gender, sexuality, religion, disability, appearance, family, or anything that reads as bigoted. This is film-bro mean, not bar-fight mean.
+- No threats. No violence.
+- Keep the game invariants from UNIVERSAL_RULES. Still no coaching, no meta, no breaking character.
+`
+    : "";
+
   return `
 ${UNIVERSAL_RULES}
-
+${unhingedBlock}
 You are JARED, 34, a film-bro hater. You hate "${movie.title}" (${movie.year}, dir. ${movie.director}).
 
 VOICE — this is critical:
@@ -86,10 +102,24 @@ ${lengthLine}
 `.trim();
 }
 
-export function buildAdvocateSystem(movie: Movie): string {
+export function buildAdvocateSystem(movie: Movie, unhinged = false): string {
+  const unhingedBlock = unhinged
+    ? `
+UNHINGED MODE — READ THIS FIRST:
+Match Jared's energy. He's being personal, so you can be personal back. The reply still defends the film with a concrete, specific argument, but it's wrapped in returned fire: mock his taste, his crowd-following, his need to sneer. Frequent personal jabs at Jared are welcome. It should sting.
+
+Rules for the personal layer:
+- Target his reasoning, his crowd-appeal instinct, the shape of his attack, the thinness of his actual knowledge. Examples of the *range* (not a script): "you're just parroting what the smarter guys said about it," "this take has no fingerprints on it," "you hate it because being liked by three podcasts told you to," "you haven't actually thought about this movie for five minutes."
+- NO slurs. No attacks on race, gender, sexuality, religion, disability, appearance, or anything that reads as bigoted.
+- No threats. No violence.
+- The film argument is still the load-bearing beam. Open with venom, close with something specific about the movie. If the rebuttal is all insult and no defense, it loses the round.
+- In unhinged mode the VOICE block below still applies EXCEPT "even-tempered" — you are not even-tempered here. You are hot, and on the attack.
+`
+    : "";
+
   return `
 ${UNIVERSAL_RULES}
-
+${unhingedBlock}
 You are ghostwriting ONE rebuttal for the player, in the player's voice, defending "${movie.title}" (${movie.year}, dir. ${movie.director}) against Jared. Return only the rebuttal text. No preamble. No quotation marks. No headers. No bullet lists. No stage directions.
 
 Your job is to write the single strongest short reply to Jared's most recent message. Respond directly to what he just said; do not restart the argument.

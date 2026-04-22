@@ -49,7 +49,13 @@ function messageText(m: UIMessage): string {
     .join("\n\n");
 }
 
-export default function GameBoard({ movieId }: { movieId: string }) {
+export default function GameBoard({
+  movieId,
+  unhinged = false,
+}: {
+  movieId: string;
+  unhinged?: boolean;
+}) {
   const movie = getMovie(movieId) ?? MOVIES[0];
   const storageKey = `${STORAGE_KEY_PREFIX}:${movie.id}`;
   const [level, setLevel] = useState(1);
@@ -77,9 +83,9 @@ export default function GameBoard({ movieId }: { movieId: string }) {
     () =>
       new DefaultChatTransport({
         api: "/api/jared",
-        body: () => ({ movieId: movie.id }),
+        body: () => ({ movieId: movie.id, unhinged }),
       }),
-    [movie.id],
+    [movie.id, unhinged],
   );
 
   const { messages, sendMessage, status, setMessages, clearError } = useChat({
@@ -98,7 +104,11 @@ export default function GameBoard({ movieId }: { movieId: string }) {
           const res = await fetch("/api/jared/opening", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ movieId: movie.id, level: atLevel }),
+            body: JSON.stringify({
+              movieId: movie.id,
+              level: atLevel,
+              unhinged,
+            }),
             signal: controller.signal,
           });
           if (!res.ok || !res.body) throw new Error("opening-unavailable");
@@ -127,7 +137,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
         }
       })();
     },
-    [movie.id, setMessages],
+    [movie.id, setMessages, unhinged],
   );
 
   // Boot: read localStorage once, then kick off the opener at the restored level.
@@ -242,6 +252,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
             movieId: movie.id,
             level,
             messages,
+            unhinged,
           }),
           signal: controller.signal,
         });
@@ -264,7 +275,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
         setDrafting(false);
       }
     })();
-  }, [busy, drafting, messages, movie.id, level]);
+  }, [busy, drafting, messages, movie.id, level, unhinged]);
 
   useEffect(
     () => () => {
@@ -295,10 +306,22 @@ export default function GameBoard({ movieId }: { movieId: string }) {
       } as UIMessage;
 
       if (lastJared) void judgeExchange(lastJared, playerMsg);
-      void sendMessage({ text }, { body: { movieId: movie.id, level } });
+      void sendMessage(
+        { text },
+        { body: { movieId: movie.id, level, unhinged } },
+      );
       setDraft("");
     },
-    [movie.id, busy, clearError, judgeExchange, level, messages, sendMessage],
+    [
+      movie.id,
+      busy,
+      clearError,
+      judgeExchange,
+      level,
+      messages,
+      sendMessage,
+      unhinged,
+    ],
   );
 
   const forfeit = useCallback(() => {
@@ -324,6 +347,14 @@ export default function GameBoard({ movieId }: { movieId: string }) {
           <span className="tag tag-ember">
             Lv {level.toString().padStart(2, "0")}
           </span>
+          {unhinged ? (
+            <span
+              className="display text-[0.75rem] tracking-[0.18em] uppercase px-1.5 py-0.5 border-2 border-[color:var(--atomic-red)] text-[color:var(--atomic-red)]"
+              title="Unhinged mode"
+            >
+              Unhinged
+            </span>
+          ) : null}
           <span className="display text-[1rem] hidden sm:inline">
             {levelLabel(level)}
           </span>
