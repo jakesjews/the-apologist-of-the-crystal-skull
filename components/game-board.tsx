@@ -49,13 +49,7 @@ function messageText(m: UIMessage): string {
     .join("\n\n");
 }
 
-export default function GameBoard({
-  movieId,
-  unhinged = false,
-}: {
-  movieId: string;
-  unhinged?: boolean;
-}) {
+export default function GameBoard({ movieId }: { movieId: string }) {
   const movie = getMovie(movieId) ?? MOVIES[0];
   const storageKey = `${STORAGE_KEY_PREFIX}:${movie.id}`;
   const [level, setLevel] = useState(1);
@@ -83,9 +77,9 @@ export default function GameBoard({
     () =>
       new DefaultChatTransport({
         api: "/api/jared",
-        body: () => ({ movieId: movie.id, unhinged }),
+        body: () => ({ movieId: movie.id }),
       }),
-    [movie.id, unhinged],
+    [movie.id],
   );
 
   const { messages, sendMessage, status, setMessages, clearError } = useChat({
@@ -104,11 +98,7 @@ export default function GameBoard({
           const res = await fetch("/api/jared/opening", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              movieId: movie.id,
-              level: atLevel,
-              unhinged,
-            }),
+            body: JSON.stringify({ movieId: movie.id, level: atLevel }),
             signal: controller.signal,
           });
           if (!res.ok || !res.body) throw new Error("opening-unavailable");
@@ -137,7 +127,7 @@ export default function GameBoard({
         }
       })();
     },
-    [movie.id, setMessages, unhinged],
+    [movie.id, setMessages],
   );
 
   // Boot: read localStorage once, then kick off the opener at the restored level.
@@ -252,7 +242,6 @@ export default function GameBoard({
             movieId: movie.id,
             level,
             messages,
-            unhinged,
           }),
           signal: controller.signal,
         });
@@ -275,7 +264,7 @@ export default function GameBoard({
         setDrafting(false);
       }
     })();
-  }, [busy, drafting, messages, movie.id, level, unhinged]);
+  }, [busy, drafting, messages, movie.id, level]);
 
   useEffect(
     () => () => {
@@ -306,22 +295,10 @@ export default function GameBoard({
       } as UIMessage;
 
       if (lastJared) void judgeExchange(lastJared, playerMsg);
-      void sendMessage(
-        { text },
-        { body: { movieId: movie.id, level, unhinged } },
-      );
+      void sendMessage({ text }, { body: { movieId: movie.id, level } });
       setDraft("");
     },
-    [
-      movie.id,
-      busy,
-      clearError,
-      judgeExchange,
-      level,
-      messages,
-      sendMessage,
-      unhinged,
-    ],
+    [movie.id, busy, clearError, judgeExchange, level, messages, sendMessage],
   );
 
   const forfeit = useCallback(() => {
@@ -347,14 +324,6 @@ export default function GameBoard({
           <span className="tag tag-ember">
             Lv {level.toString().padStart(2, "0")}
           </span>
-          {unhinged ? (
-            <span
-              className="display text-[0.75rem] tracking-[0.18em] uppercase px-1.5 py-0.5 border-2 border-[color:var(--atomic-red)] text-[color:var(--atomic-red)]"
-              title="Unhinged mode"
-            >
-              Unhinged
-            </span>
-          ) : null}
           <span className="display text-[1rem] hidden sm:inline">
             {levelLabel(level)}
           </span>

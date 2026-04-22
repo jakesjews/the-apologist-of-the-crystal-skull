@@ -13,7 +13,6 @@ export const maxDuration = 60;
 const RequestSchema = z.object({
   movieId: z.string(),
   level: z.number().int().positive(),
-  unhinged: z.boolean().optional().default(false),
 });
 
 export async function POST(req: Request) {
@@ -49,7 +48,7 @@ export async function POST(req: Request) {
     messages: [
       {
         role: "system",
-        content: buildJaredSystem(movie, diff, parsed.data.unhinged),
+        content: buildJaredSystem(movie, diff),
         providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
       },
       {
@@ -58,10 +57,7 @@ export async function POST(req: Request) {
           "Open the argument. Launch into your ONE opening complaint, no preamble, no greeting. Keep it to 2–4 sentences, one focused point.",
       },
     ],
-    temperature: Math.min(
-      1,
-      0.75 + diff.jaredIntensity * 0.15 + (parsed.data.unhinged ? 0.1 : 0),
-    ),
+    temperature: Math.min(1, 0.85 + diff.jaredIntensity * 0.15),
     maxOutputTokens: 240,
   });
 

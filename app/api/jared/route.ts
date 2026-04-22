@@ -19,7 +19,6 @@ const RequestSchema = z.object({
   messages: z.array(z.any()).min(1),
   movieId: z.string(),
   level: z.number().int().positive(),
-  unhinged: z.boolean().optional().default(false),
 });
 
 export async function POST(req: Request) {
@@ -60,7 +59,7 @@ export async function POST(req: Request) {
   const cached: ModelMessage[] = [
     {
       role: "system",
-      content: buildJaredSystem(movie, diff, parsed.data.unhinged),
+      content: buildJaredSystem(movie, diff),
       providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
     },
     ...modelMessages,
@@ -79,10 +78,7 @@ export async function POST(req: Request) {
   const result = streamText({
     model: jaredModel(),
     messages: cached,
-    temperature: Math.min(
-      1,
-      0.7 + diff.jaredIntensity * 0.2 + (parsed.data.unhinged ? 0.1 : 0),
-    ),
+    temperature: Math.min(1, 0.8 + diff.jaredIntensity * 0.2),
     maxOutputTokens: 260,
   });
 
