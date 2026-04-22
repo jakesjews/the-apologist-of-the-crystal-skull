@@ -1,0 +1,582 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ───────── PULP SCI-FI PALETTE ─────────
+   Aged paperback + monitoring-station terminal.
+   Every color has a job; don't introduce more. */
+:root {
+  --paper: #ead79c;
+  --paper-edge: #d8c37c;
+  --paper-deep: #c9b06a;
+  --ink: #17120a;
+  --ink-soft: #3e3218;
+  --ink-muted: #6a5730;
+  --rule: #1a1408;
+
+  --atomic-red: #c62330;
+  --atomic-red-deep: #8a1720;
+  --radium: #72cf57;
+  --radium-glow: rgba(114, 207, 87, 0.45);
+  --cyan-ray: #22a5b0;
+  --cadmium: #f1b83a;
+
+  --terminal-bg: #0a0702;
+  --terminal-bg-2: #120a02;
+  --terminal-amber: #e4a23c;
+  --terminal-green: #86d56d;
+  --terminal-red: #e36050;
+
+  /* shadcn bindings — we keep most neutrals so shadcn primitives don't
+     explode, but override a few to match the pulp palette. */
+  --background: #ead79c;
+  --foreground: #17120a;
+  --card: #ead79c;
+  --card-foreground: #17120a;
+  --popover: #ead79c;
+  --popover-foreground: #17120a;
+  --primary: #17120a;
+  --primary-foreground: #ead79c;
+  --secondary: #d8c37c;
+  --secondary-foreground: #17120a;
+  --muted: #d8c37c;
+  --muted-foreground: #6a5730;
+  --accent: #c62330;
+  --accent-foreground: #ead79c;
+  --destructive: #c62330;
+  --border: #1a1408;
+  --input: #1a1408;
+  --ring: #c62330;
+  --chart-1: #c62330;
+  --chart-2: #22a5b0;
+  --chart-3: #72cf57;
+  --chart-4: #f1b83a;
+  --chart-5: #8a1720;
+  --radius: 0;
+  --sidebar: #ead79c;
+  --sidebar-foreground: #17120a;
+  --sidebar-primary: #17120a;
+  --sidebar-primary-foreground: #ead79c;
+  --sidebar-accent: #c62330;
+  --sidebar-accent-foreground: #ead79c;
+  --sidebar-border: #1a1408;
+  --sidebar-ring: #c62330;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-atomic-red: var(--atomic-red);
+  --color-radium: var(--radium);
+  --color-cyan-ray: var(--cyan-ray);
+  --color-cadmium: var(--cadmium);
+  --color-rule: var(--rule);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-body);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+  --font-terminal: var(--font-terminal);
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-body), "Special Elite", "Courier Prime", Courier,
+    monospace;
+  font-size: 17px;
+  line-height: 1.5;
+  background-color: var(--paper);
+  background-image:
+    /* halftone dots for pulp-print grain */
+    radial-gradient(
+      circle at center,
+      rgba(26, 20, 8, 0.18) 0 1px,
+      transparent 1.5px
+    ),
+    /* faint warmth in the corners */
+      radial-gradient(
+        ellipse 60% 50% at 10% 6%,
+        rgba(196, 75, 35, 0.08) 0%,
+        transparent 60%
+      ),
+    radial-gradient(
+      ellipse 70% 50% at 92% 96%,
+      rgba(34, 165, 176, 0.07) 0%,
+      transparent 60%
+    );
+  background-size: 5px 5px, auto, auto;
+  background-position: 0 0, 0 0, 0 0;
+  min-height: 100svh;
+}
+
+/* Paper fiber noise */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.08;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.09  0 0 0 0 0.06  0 0 0 0 0.03  0 0 0 0.7 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+  background-size: 240px 240px;
+}
+
+::selection {
+  background: var(--atomic-red);
+  color: var(--paper);
+}
+
+/* ───── Type utilities ───── */
+.display {
+  font-family: var(--font-display), "Bungee", "Alfa Slab One", Impact, sans-serif;
+  letter-spacing: 0.01em;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.display-outline {
+  font-family: var(--font-display), "Bungee Shade", "Bungee", Impact, sans-serif;
+  letter-spacing: 0.01em;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.serif {
+  font-family: var(--font-body), "Special Elite", "Courier Prime", Courier,
+    monospace;
+}
+
+.mono,
+.terminal {
+  font-family: var(--font-terminal), "VT323", "Share Tech Mono", ui-monospace,
+    monospace;
+  letter-spacing: 0.02em;
+}
+
+.smallcaps {
+  font-family: var(--font-terminal), "VT323", ui-monospace, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ───── Rules / separators ───── */
+.rule {
+  height: 1px;
+  background: var(--rule);
+}
+.rule-double {
+  border-top: 2px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  height: 7px;
+}
+.rule-thick {
+  height: 4px;
+  background: var(--rule);
+}
+
+/* ───── Pulp poster button ─────
+   A chunky plasticky bakelite key. Inverts to red on press. */
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display), "Bungee", Impact, sans-serif;
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 0.7rem 1.2rem;
+  border-radius: 0;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 80ms ease, box-shadow 80ms ease,
+    background 120ms ease, color 120ms ease;
+}
+.btn-gold:hover:not(:disabled) {
+  background: var(--atomic-red);
+  border-color: var(--atomic-red);
+  color: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.btn-gold:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.btn-gold:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* ───── Pulp "panel" = a dashed dossier border ───── */
+.panel {
+  background: color-mix(in srgb, var(--paper) 96%, white 4%);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 5px 5px 0 rgba(23, 18, 10, 0.88);
+  position: relative;
+}
+
+.panel::before {
+  /* inner dashed ring like a stamped folder */
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed rgba(23, 18, 10, 0.35);
+  pointer-events: none;
+}
+
+.panel-title {
+  font-family: var(--font-display), "Bungee", Impact, sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* ───── Monitoring terminal block ─────
+   The play area's transcript lives in here — dark, CRT-ish. */
+.terminal-frame {
+  position: relative;
+  background: var(--terminal-bg);
+  border: 2px solid var(--ink);
+  box-shadow:
+    5px 5px 0 rgba(23, 18, 10, 0.88),
+    inset 0 0 80px rgba(114, 207, 87, 0.04);
+  color: var(--terminal-amber);
+  overflow: hidden;
+}
+
+/* Scanlines only on terminal elements, NOT the page */
+.terminal-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 1;
+}
+
+.terminal-frame::after {
+  /* subtle curvature / vignette */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 60%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  z-index: 2;
+}
+
+.terminal-frame > * {
+  position: relative;
+  z-index: 3;
+}
+
+.terminal-chyron {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.9rem;
+  font-family: var(--font-terminal), "VT323", ui-monospace, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--terminal-green);
+  background: rgba(114, 207, 87, 0.08);
+  border-bottom: 1px solid rgba(114, 207, 87, 0.35);
+}
+
+.terminal-chyron .dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--terminal-red);
+  box-shadow: 0 0 8px var(--terminal-red);
+  animation: rec-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes rec-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ───── Voice blocks inside the terminal ───── */
+.bubble-jared {
+  font-family: var(--font-terminal), "VT323", ui-monospace, monospace;
+  color: var(--terminal-green);
+  text-shadow: 0 0 6px rgba(114, 207, 87, 0.55);
+  font-size: 1.25rem;
+  line-height: 1.4;
+  padding: 0.2rem 0 0.2rem 1rem;
+  border-left: 2px solid rgba(114, 207, 87, 0.55);
+}
+.bubble-jared p + p { margin-top: 0.6rem; }
+.bubble-jared em { color: var(--terminal-amber); font-style: italic; }
+.bubble-jared strong { color: var(--terminal-red); font-weight: 700; }
+
+.bubble-player {
+  font-family: var(--font-body), "Special Elite", Courier, monospace;
+  color: var(--terminal-amber);
+  text-shadow: 0 0 5px rgba(228, 162, 60, 0.35);
+  font-size: 1.02rem;
+  line-height: 1.55;
+  padding: 0.2rem 0 0.2rem 1rem;
+  border-left: 2px solid rgba(228, 162, 60, 0.55);
+}
+
+.speaker-label {
+  font-family: var(--font-terminal), "VT323", ui-monospace, monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.speaker-label--jared { color: var(--terminal-red); }
+.speaker-label--player { color: var(--cyan-ray); }
+
+/* Terminal-only caret */
+.typewriter-caret::after {
+  content: "█";
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--terminal-green);
+  animation: caret 0.9s steps(1) infinite;
+  font-size: 0.9em;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+/* Meters: ammo-gauge style bars */
+.meter {
+  position: relative;
+  height: 6px;
+  background: rgba(23, 20, 8, 0.2);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 6px,
+    transparent 6px 8px
+  );
+  transition: width 300ms ease;
+}
+.meter.ember > span {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--atomic-red) 0 6px,
+    transparent 6px 8px
+  );
+}
+.meter.radium > span {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--radium) 0 6px,
+    transparent 6px 8px
+  );
+}
+
+/* Tags */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-display), "Bungee", Impact, sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  line-height: 1.2;
+}
+.tag-gold { color: var(--ink); }
+.tag-ember { color: var(--atomic-red); border-color: var(--atomic-red); }
+.tag-muted { color: var(--ink-muted); }
+
+.scroll-shadow {
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    #000 28px,
+    #000 calc(100% - 28px),
+    transparent 100%
+  );
+}
+
+.divider {
+  height: 1px;
+  background: var(--rule);
+}
+
+/* Pulp "TRANSMIT" input — terminal style */
+textarea.parchment-input,
+[data-slot="prompt-input-textarea"] {
+  background: rgba(10, 7, 2, 0.92);
+  color: var(--terminal-amber);
+  font-family: var(--font-body), "Special Elite", Courier, monospace;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  resize: vertical;
+  outline: none;
+  caret-color: var(--terminal-amber);
+  box-shadow: inset 0 0 60px rgba(228, 162, 60, 0.06);
+}
+textarea.parchment-input::placeholder,
+[data-slot="prompt-input-textarea"]::placeholder {
+  color: rgba(228, 162, 60, 0.45);
+  font-style: italic;
+}
+textarea.parchment-input:focus,
+[data-slot="prompt-input-textarea"]:focus-visible {
+  border-color: var(--atomic-red);
+  box-shadow:
+    inset 0 0 60px rgba(228, 162, 60, 0.1),
+    0 0 0 2px var(--atomic-red);
+}
+textarea.parchment-input:disabled,
+[data-slot="prompt-input-textarea"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 7, 2, 0.78);
+  backdrop-filter: blur(2px);
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.parchment-card {
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 var(--ink);
+  font-family: var(--font-body), "Special Elite", Courier, monospace;
+  position: relative;
+}
+.parchment-card h2 {
+  font-family: var(--font-display), "Bungee", Impact, sans-serif;
+  letter-spacing: 0.02em;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+/* Classified rubber-stamp */
+.stamp {
+  display: inline-block;
+  font-family: var(--font-display), "Bungee", Impact, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--atomic-red);
+  border: 3px double var(--atomic-red);
+  padding: 0.5rem 1.2rem;
+  transform: rotate(-6deg);
+  font-weight: 700;
+  background: transparent;
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgba(198, 35, 48, 0.35),
+    inset 0 0 0 1px rgba(198, 35, 48, 0.35);
+  font-size: 1.2rem;
+}
+.stamp.muted { color: var(--ink-muted); border-color: var(--ink-muted); }
+
+/* Starburst decorative SVG wrapper */
+.starburst {
+  position: relative;
+}
+.starburst::after {
+  content: "★";
+  position: absolute;
+  color: var(--atomic-red);
+  font-size: 1.2em;
+  top: -0.35em;
+  right: -0.7em;
+}
+
+/* Streamdown prose reset inside Jared bubbles */
+.bubble-jared > div > * {
+  margin: 0;
+}
+.bubble-jared > div > * + * {
+  margin-top: 0.5rem;
+}

@@ -1,0 +1,443 @@
+"use client";
+
+import { DefaultChatTransport, type UIMessage } from "ai";
+import { useChat } from "@ai-sdk/react";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  Conversation,
+  ConversationContent,
+  ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+} from "@/components/ai-elements/message";
+import { levelLabel } from "@/lib/difficulty";
+import { MOVIES } from "@/lib/movies";
+import type { Verdict } from "@/lib/schema";
+
+import { JaredFace, JaredMood, moodFor, type MoodFrame } from "./jared-mood";
+
+const MOVIE = MOVIES[0];
+const STORAGE_KEY = "apologist.progress.v1";
+
+type Progress = { highestLevel: number; streak: number; humiliation: number };
+const DEFAULT_PROGRESS: Progress = {
+  highestLevel: 1,
+  streak: 0,
+  humiliation: 0,
+};
+
+type InlineVerdict = "pending" | Verdict | { error: string };
+
+function makeId() {
+  return `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function messageText(m: UIMessage): string {
+  return m.parts
+    .filter((p) => p.type === "text")
+    .map((p) => (p as { type: "text"; text: string }).text)
+    .join("\n\n");
+}
+
+export default function GameBoard() {
+  const [level, setLevel] = useState(1);
+  const [progress, setProgress] = useState<Progress>(DEFAULT_PROGRESS);
+  const [openingStreaming, setOpeningStreaming] = useState(false);
+  const [verdicts, setVerdicts] = useState<Record<string, InlineVerdict>>({});
+  const [moodByMsg, setMoodByMsg] = useState<Record<string, MoodFrame>>({});
+
+  const saveProgress = useCallback((next: Progress) => {
+    setProgress(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Transport is intentionally stable across level changes — handleSubmit
+  // passes the current level in the per-call body, so rebuilding the transport
+  // (which would interrupt any in-flight stream) isn't needed.
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/jared",
+        body: () => ({ movieId: MOVIE.id }),
+      }),
+    [],
+  );
+
+  const { messages, sendMessage, status, setMessages, clearError } = useChat({
+    transport,
+  });
+
+  const openerControllerRef = useRef<AbortController | null>(null);
+  const startOpener = useCallback(
+    (atLevel: number) => {
+      openerControllerRef.current?.abort();
+      const controller = new AbortController();
+      openerControllerRef.current = controller;
+      (async () => {
+        setOpeningStreaming(true);
+        try {
+          const res = await fetch("/api/jared/opening", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ movieId: MOVIE.id, level: atLevel }),
+            signal: controller.signal,
+          });
+          if (!res.ok || !res.body) throw new Error("opening-unavailable");
+          const id = makeId();
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let text = "";
+          setMessages([
+            { id, role: "assistant", parts: [{ type: "text", text: "" }] },
+          ] as UIMessage[]);
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            text += decoder.decode(value, { stream: true });
+            setMessages([
+              { id, role: "assistant", parts: [{ type: "text", text }] },
+            ] as UIMessage[]);
+          }
+        } catch {
+          // aborted or network error; caller may retry
+        } finally {
+          if (openerControllerRef.current === controller) {
+            openerControllerRef.current = null;
+          }
+          setOpeningStreaming(false);
+        }
+      })();
+    },
+    [setMessages],
+  );
+
+  // Boot: read localStorage once, then kick off the opener at the restored level.
+  const bootedRef = useRef(false);
+  useEffect(() => {
+    if (bootedRef.current) return;
+    bootedRef.current = true;
+    let startLevel = 1;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<Progress>;
+        setProgress({ ...DEFAULT_PROGRESS, ...parsed });
+        if (parsed.highestLevel && parsed.highestLevel > 1) {
+          startLevel = parsed.highestLevel;
+          setLevel(parsed.highestLevel);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    startOpener(startLevel);
+    return () => {
+      openerControllerRef.current?.abort();
+    };
+  }, [startOpener]);
+
+  const busy =
+    openingStreaming || status === "submitted" || status === "streaming";
+
+  // Freeze each Jared message's mood to the one he had when it first appeared.
+  useEffect(() => {
+    const current = moodFor(progress.humiliation).frame;
+    setMoodByMsg((prev) => {
+      let next = prev;
+      for (const m of messages) {
+        if (m.role === "assistant" && next[m.id] === undefined) {
+          if (next === prev) next = { ...prev };
+          next[m.id] = current;
+        }
+      }
+      return next;
+    });
+  }, [messages, progress.humiliation]);
+
+  // Judge a single exchange (last Jared message + this player rebuttal).
+  // Key verdicts by the Jared-message id so the lookup survives whatever id
+  // useChat's internal transport assigns to the user message.
+  const judgeExchange = useCallback(
+    async (jaredMsg: UIMessage, playerMsg: UIMessage) => {
+      const key = jaredMsg.id;
+      setVerdicts((v) => ({ ...v, [key]: "pending" }));
+      try {
+        const res = await fetch("/api/judge", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            movieId: MOVIE.id,
+            level,
+            messages: [jaredMsg, playerMsg],
+          }),
+        });
+        if (!res.ok) throw new Error("judge unavailable");
+        const verdict = (await res.json()) as Verdict;
+        setVerdicts((v) => ({ ...v, [key]: verdict }));
+
+        if (verdict.winner === "player") {
+          setLevel((l) => l + 1);
+          saveProgress({
+            highestLevel: Math.max(progress.highestLevel, level + 1),
+            streak: progress.streak + 1,
+            humiliation: progress.humiliation + Math.max(1, Math.round(level / 2)),
+          });
+        } else if (verdict.winner === "jared") {
+          saveProgress({ ...progress, streak: 0 });
+        }
+      } catch (err) {
+        setVerdicts((v) => ({
+          ...v,
+          [key]: {
+            error: err instanceof Error ? err.message : "judge error",
+          },
+        }));
+      }
+    },
+    [level, progress, saveProgress],
+  );
+
+  const [draft, setDraft] = useState("");
+
+  const handleSubmit = useCallback(
+    (rawText: string) => {
+      const text = rawText.trim();
+      if (!text || busy) return;
+      clearError();
+
+      const lastJared = [...messages]
+        .reverse()
+        .find((m) => m.role === "assistant");
+      const playerMsg: UIMessage = {
+        id: makeId(),
+        role: "user",
+        parts: [{ type: "text", text }],
+      } as UIMessage;
+
+      if (lastJared) void judgeExchange(lastJared, playerMsg);
+      void sendMessage({ text }, { body: { movieId: MOVIE.id, level } });
+      setDraft("");
+    },
+    [busy, clearError, judgeExchange, level, messages, sendMessage],
+  );
+
+  const forfeit = useCallback(() => {
+    setMessages([] as UIMessage[]);
+    setVerdicts({});
+    setMoodByMsg({});
+    clearError();
+    setLevel(1);
+    saveProgress({ ...progress, streak: 0 });
+    startOpener(1);
+  }, [clearError, progress, saveProgress, setMessages, startOpener]);
+
+  return (
+    <div className="flex flex-col gap-4 flex-1 min-h-0">
+      <header className="flex items-center justify-between gap-3 flex-wrap border-b-2 border-[color:var(--ink)] pb-2 shrink-0">
+        <div className="flex items-baseline gap-3">
+          <Link
+            href="/"
+            className="terminal text-[1rem] text-[color:var(--ink-soft)] hover:text-[color:var(--atomic-red)]"
+          >
+            ← Masthead
+          </Link>
+          <span className="tag tag-ember">
+            Lv {level.toString().padStart(2, "0")}
+          </span>
+          <span className="display text-[1rem] hidden sm:inline">
+            {levelLabel(level)}
+          </span>
+          <span className="terminal text-[1rem] text-[color:var(--ink-soft)]">
+            Streak{" "}
+            <span className="text-[color:var(--atomic-red)] font-bold">
+              {progress.streak.toString().padStart(2, "0")}
+            </span>
+          </span>
+        </div>
+        <JaredMood humiliation={progress.humiliation} busy={busy} />
+      </header>
+
+      {/* Terminal transcript */}
+      <div className="terminal-frame flex-1 flex flex-col min-h-0">
+        <div className="terminal-chyron shrink-0">
+          <span className="flex items-center gap-2">
+            <span className="dot" />
+            Intercepting Jared
+          </span>
+          <span>vs. {MOVIE.title}</span>
+        </div>
+        <Conversation className="flex-1 min-h-0">
+          <ConversationContent className="!px-5 !py-5 !gap-5">
+            {messages.length === 0 ? (
+              <div className="terminal text-[color:var(--terminal-green)] text-center opacity-60">
+                …awaiting signal…
+              </div>
+            ) : null}
+            {messages.map((m, i) => {
+              const text = messageText(m);
+              const isLast = i === messages.length - 1;
+              if (m.role === "assistant") {
+                const frame = moodByMsg[m.id] ?? 1;
+                return (
+                  <Message key={m.id} from="assistant" className="!max-w-full">
+                    <div className="flex gap-3 items-start">
+                      <JaredFace
+                        frame={frame}
+                        size={44}
+                        className="shrink-0 border border-[color:var(--terminal-green)]/40 bg-[color:var(--terminal-bg-2)]"
+                      />
+                      <div className="flex flex-col gap-1 min-w-0 flex-1">
+                        <span className="speaker-label speaker-label--jared">
+                          ▌ JARED
+                        </span>
+                        <MessageContent className="!bg-transparent !p-0">
+                          <div className="bubble-jared">
+                            <MessageResponse>{text}</MessageResponse>
+                            {busy && isLast ? (
+                              <span className="typewriter-caret" />
+                            ) : null}
+                          </div>
+                        </MessageContent>
+                      </div>
+                    </div>
+                  </Message>
+                );
+              }
+              const prev = messages[i - 1];
+              const v =
+                prev && prev.role === "assistant"
+                  ? verdicts[prev.id]
+                  : undefined;
+              return (
+                <Message key={m.id} from="user" className="!max-w-full !ml-0">
+                  <div className="flex flex-col gap-1 w-full">
+                    <span className="speaker-label speaker-label--player">
+                      ▌ YOU
+                    </span>
+                    <MessageContent className="!bg-transparent !p-0 !rounded-none">
+                      <div className="bubble-player whitespace-pre-wrap">
+                        {text}
+                      </div>
+                    </MessageContent>
+                    <VerdictStrip verdict={v} />
+                  </div>
+                </Message>
+              );
+            })}
+          </ConversationContent>
+          <ConversationScrollButton />
+        </Conversation>
+      </div>
+
+      {/* Transmit */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSubmit(draft);
+        }}
+        className="flex flex-col gap-2 shrink-0"
+      >
+        <textarea
+          className="parchment-input min-h-[88px] w-full"
+          placeholder="Rebut."
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              e.preventDefault();
+              handleSubmit(draft);
+            }
+          }}
+          disabled={busy}
+        />
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={forfeit}
+            className="terminal text-[0.95rem] text-[color:var(--ink-soft)] hover:text-[color:var(--atomic-red)] uppercase"
+          >
+            ☠ Forfeit
+          </button>
+          <button
+            type="submit"
+            disabled={busy || !draft.trim()}
+            className="btn-gold"
+          >
+            ▶ Transmit
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
+  if (!verdict) return null;
+  if (verdict === "pending") {
+    return (
+      <div className="terminal text-[0.9rem] text-[color:var(--ink-muted)] mt-1 uppercase tracking-[0.14em]">
+        …judge reading back…
+      </div>
+    );
+  }
+  if ("error" in verdict) {
+    return (
+      <div className="terminal text-[0.9rem] text-[color:var(--atomic-red)] mt-1 uppercase tracking-[0.14em]">
+        judge silent
+      </div>
+    );
+  }
+
+  const won = verdict.winner === "player";
+  const tone = won
+    ? "var(--radium)"
+    : verdict.winner === "jared"
+      ? "var(--atomic-red)"
+      : "var(--ink-soft)";
+  const label =
+    verdict.winner === "player"
+      ? "Won"
+      : verdict.winner === "jared"
+        ? "Lost"
+        : "Draw";
+
+  return (
+    <div
+      className="mt-1 border border-dashed pl-2 pr-2 py-1 flex items-center gap-3 flex-wrap"
+      style={{ borderColor: tone }}
+    >
+      <span
+        className="display text-[0.85rem] tracking-[0.1em]"
+        style={{ color: tone }}
+      >
+        {label} · {Math.round(verdict.persuasion_score)}
+      </span>
+      <span className="terminal text-[0.9rem] text-[color:var(--ink-soft)] uppercase tracking-[0.1em]">
+        Sub {Math.round(verdict.subtlety_score * 100)}
+      </span>
+      {verdict.jared_weakness_exploited ? (
+        <span className="display text-[0.75rem] text-[color:var(--atomic-red)] tracking-[0.1em]">
+          ★ Crowd-flank
+        </span>
+      ) : null}
+      <span className="serif italic text-[0.88rem] text-[color:var(--ink-soft)] basis-full sm:basis-auto">
+        {verdict.verdict_prose}
+      </span>
+    </div>
+  );
+}
