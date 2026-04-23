@@ -90,8 +90,9 @@ export async function POST(req: Request) {
       console.log("[jared] usage", {
         input: usage.inputTokens,
         output: usage.outputTokens,
-        reasoning: usage.reasoningTokens,
-        cachedInput: usage.cachedInputTokens,
+        reasoning: usage.outputTokenDetails?.reasoningTokens,
+        cacheRead: usage.inputTokenDetails?.cacheReadTokens,
+        cacheWrite: usage.inputTokenDetails?.cacheWriteTokens,
         anthropic: providerMetadata?.anthropic,
       });
     },
