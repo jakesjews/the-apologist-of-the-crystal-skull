@@ -86,15 +86,13 @@ export async function POST(req: Request) {
         effort: "medium",
       },
     },
-    onFinish: ({ usage, providerMetadata }) => {
-      console.log("[jared] usage", {
-        input: usage.inputTokens,
-        output: usage.outputTokens,
-        reasoning: usage.outputTokenDetails?.reasoningTokens,
-        cacheRead: usage.inputTokenDetails?.cacheReadTokens,
-        cacheWrite: usage.inputTokenDetails?.cacheWriteTokens,
-        anthropic: providerMetadata?.anthropic,
-      });
+    onFinish: ({ usage, providerMetadata, finishReason }) => {
+      console.log("[jared] full usage", JSON.stringify(usage, null, 2));
+      console.log(
+        "[jared] providerMetadata",
+        JSON.stringify(providerMetadata, null, 2),
+      );
+      console.log("[jared] finishReason", finishReason);
     },
   });
 
