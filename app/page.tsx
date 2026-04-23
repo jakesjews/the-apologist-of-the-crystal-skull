@@ -76,8 +76,8 @@ export default function Home() {
             <p className="serif text-[1.1rem] leading-[1.55]">
               There is a man named <strong>JARED</strong>. Jared does not
               care for the picture. Jared does not care for <em>any</em>{" "}
-              picture you care for. His authority is the crowd. His
-              instrument is contempt.
+              picture you care for. He has seen it. His certainty was
+              handed to him. His instrument is contempt.
             </p>
             <p className="serif text-[1.08rem] leading-[1.55] mt-3">
               You speak for the film. A judge, silent and impartial, will

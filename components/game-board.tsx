@@ -532,7 +532,7 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
       </span>
       {verdict.jared_weakness_exploited ? (
         <span className="display text-[0.75rem] text-[color:var(--atomic-red)] tracking-[0.1em]">
-          ★ Crowd-flank
+          ★ Outread him
         </span>
       ) : null}
       <span className="serif italic text-[0.95rem] text-[color:var(--terminal-amber)] basis-full sm:basis-auto">
