@@ -21,6 +21,11 @@ import {
   MessageContent,
   MessageResponse,
 } from "@/components/ai-elements/message";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { levelLabel } from "@/lib/difficulty";
 import { CUSTOM_MOVIE_ID, type CustomMoviePayload, type Movie } from "@/lib/movies";
 import type { Verdict } from "@/lib/schema";
@@ -487,6 +492,8 @@ export default function GameBoard({
 }
 
 function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
+  const [open, setOpen] = useState(false);
+
   if (!verdict) return null;
   if (verdict === "pending") {
     return (
@@ -516,28 +523,168 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
         ? "Lost"
         : "Draw";
 
+  const { detected_devices: devices, detected_fallacies: fallacies } = verdict;
+  const deviceLabel =
+    devices.length === 1 ? "1 device" : devices.length ? `${devices.length} devices` : "";
+  const fallacyLabel =
+    fallacies.length === 1 ? "1 fallacy" : fallacies.length ? `${fallacies.length} fallacies` : "";
+  const summary = [deviceLabel, fallacyLabel].filter(Boolean).join(" · ");
+  const hasBreakdown = devices.length + fallacies.length > 0;
+
   return (
     <div
-      className="mt-1 border border-dashed pl-2 pr-2 py-1 flex items-center gap-3 flex-wrap"
+      className="mt-1 border border-dashed px-2 py-1 flex flex-col gap-1"
       style={{ borderColor: tone }}
     >
-      <span
-        className="display text-[0.85rem] tracking-[0.1em]"
-        style={{ color: tone }}
-      >
-        {label} · {Math.round(verdict.persuasion_score)}
-      </span>
-      <span className="terminal text-[0.95rem] text-[color:var(--terminal-amber)] uppercase tracking-[0.1em]">
-        Sub {Math.round(verdict.subtlety_score * 100)}
-      </span>
-      {verdict.jared_weakness_exploited ? (
-        <span className="display text-[0.75rem] text-[color:var(--atomic-red)] tracking-[0.1em]">
-          ★ Outread him
+      <div className="flex items-center gap-3 flex-wrap">
+        <span
+          className="display text-[0.85rem] tracking-[0.1em]"
+          style={{ color: tone }}
+        >
+          {label} · {Math.round(verdict.persuasion_score)}
         </span>
+        <span className="terminal text-[0.95rem] text-[color:var(--terminal-amber)] uppercase tracking-[0.1em]">
+          Sub {Math.round(verdict.subtlety_score * 100)}
+        </span>
+        {verdict.jared_weakness_exploited ? (
+          <span className="display text-[0.75rem] text-[color:var(--atomic-red)] tracking-[0.1em]">
+            ★ Outread him
+          </span>
+        ) : null}
+        <span className="serif italic text-[0.95rem] text-[color:var(--terminal-amber)] basis-full sm:basis-auto">
+          {verdict.verdict_prose}
+        </span>
+      </div>
+      {hasBreakdown ? (
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <CollapsibleTrigger
+            className="terminal uppercase tracking-[0.12em] text-[0.75rem] text-[color:var(--terminal-amber)] opacity-80 hover:opacity-100 inline-flex items-center gap-1.5 w-full sm:w-auto min-h-[40px] sm:min-h-0 sm:mt-0 mt-1 pt-1 sm:pt-0 border-t border-dashed sm:border-t-0 border-[color:var(--terminal-amber)]/30 -mx-2 sm:mx-0 px-2 sm:px-0 text-left"
+            aria-label={open ? "Hide breakdown" : "Show breakdown"}
+          >
+            <span aria-hidden>{open ? "▾" : "▸"}</span>
+            <span>{summary}</span>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="grid gap-3 sm:grid-cols-2 pt-2 mt-1 border-t border-dashed border-[color:var(--terminal-amber)]/30 -mx-2 px-2">
+              {devices.length ? (
+                <BreakdownSection title="Devices">
+                  {devices.map((d, i) => (
+                    <BreakdownItem
+                      key={`d-${i}`}
+                      name={d.name}
+                      status={d.counted ? "counted" : "uncounted"}
+                      color={d.counted ? "var(--radium)" : "var(--terminal-amber)"}
+                      dim={!d.counted}
+                      subtlety={d.subtlety}
+                      quote={d.quote}
+                      note={d.note}
+                    />
+                  ))}
+                </BreakdownSection>
+              ) : null}
+              {fallacies.length ? (
+                <BreakdownSection title="Fallacies">
+                  {fallacies.map((f, i) => (
+                    <BreakdownItem
+                      key={`f-${i}`}
+                      name={f.name}
+                      status={f.penalized ? "penalized" : "clean"}
+                      color={
+                        f.penalized ? "var(--atomic-red)" : "var(--terminal-amber)"
+                      }
+                      dim={false}
+                      subtlety={f.subtlety}
+                      quote={f.quote}
+                      note={f.note}
+                    />
+                  ))}
+                </BreakdownSection>
+              ) : null}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       ) : null}
-      <span className="serif italic text-[0.95rem] text-[color:var(--terminal-amber)] basis-full sm:basis-auto">
-        {verdict.verdict_prose}
-      </span>
     </div>
+  );
+}
+
+function BreakdownSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <h4 className="display text-[0.7rem] tracking-[0.16em] text-[color:var(--terminal-amber)] uppercase mb-1 opacity-80">
+        {title}
+      </h4>
+      <ul className="flex flex-col">{children}</ul>
+    </section>
+  );
+}
+
+function BreakdownItem({
+  name,
+  status,
+  color,
+  dim,
+  subtlety,
+  quote,
+  note,
+}: {
+  name: string;
+  status: string;
+  color: string;
+  dim: boolean;
+  subtlety: number;
+  quote: string;
+  note: string;
+}) {
+  const pct = Math.max(0, Math.min(100, Math.round(subtlety * 100)));
+  return (
+    <li
+      className={`flex flex-col gap-1 py-1.5 border-t border-dashed border-[color:var(--terminal-amber)]/20 first:border-t-0 ${dim ? "opacity-60" : ""}`}
+    >
+      <div className="flex items-center gap-2 flex-wrap">
+        <span
+          className="terminal uppercase tracking-[0.1em] text-[0.8rem]"
+          style={{ color }}
+        >
+          {name}
+        </span>
+        <span
+          className="terminal uppercase tracking-[0.1em] text-[0.7rem] opacity-80"
+          style={{ color }}
+        >
+          · {status}
+        </span>
+        <div
+          className="relative h-1 w-16 overflow-hidden"
+          style={{ backgroundColor: "color-mix(in srgb, var(--terminal-amber) 15%, transparent)" }}
+          aria-hidden
+        >
+          <div
+            className="absolute inset-y-0 left-0"
+            style={{ width: `${pct}%`, backgroundColor: color }}
+          />
+        </div>
+        <span
+          className="terminal text-[0.7rem] tracking-[0.1em]"
+          style={{ color }}
+        >
+          {pct}%
+        </span>
+      </div>
+      <blockquote className="serif italic text-[0.9rem] text-[color:var(--terminal-amber)] line-clamp-2 sm:line-clamp-3">
+        &ldquo;{quote}&rdquo;
+      </blockquote>
+      {note ? (
+        <p className="terminal text-[0.7rem] uppercase tracking-[0.08em] text-[color:var(--terminal-amber)] opacity-60 hidden sm:block">
+          {note}
+        </p>
+      ) : null}
+    </li>
   );
 }
