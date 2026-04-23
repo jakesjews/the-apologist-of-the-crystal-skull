@@ -58,7 +58,13 @@ export async function POST(req: Request) {
           "Open the argument. Launch into your ONE opening complaint, no preamble, no greeting. Keep it to 2–4 sentences, one focused point.",
       },
     ],
-    maxOutputTokens: 240,
+    maxOutputTokens: 2500,
+    providerOptions: {
+      anthropic: {
+        thinking: { type: "adaptive" },
+        effort: "medium",
+      },
+    },
   });
 
   return result.toTextStreamResponse();

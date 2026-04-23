@@ -79,7 +79,13 @@ export async function POST(req: Request) {
   const result = streamText({
     model: jaredModel(),
     messages: cached,
-    maxOutputTokens: 320,
+    maxOutputTokens: 3000,
+    providerOptions: {
+      anthropic: {
+        thinking: { type: "adaptive" },
+        effort: "medium",
+      },
+    },
   });
 
   return result.toTextStreamResponse();

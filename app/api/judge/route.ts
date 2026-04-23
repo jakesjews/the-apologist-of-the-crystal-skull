@@ -68,7 +68,13 @@ export async function POST(req: Request) {
           content: `The completed argument transcript follows. Render your verdict per the rubric for level ${diff.level}.\n\n${transcriptBlock}`,
         },
       ],
-      maxOutputTokens: 1400,
+      maxOutputTokens: 4000,
+      providerOptions: {
+        anthropic: {
+          thinking: { type: "adaptive" },
+          effort: "medium",
+        },
+      },
     });
 
     return NextResponse.json(verdict);
