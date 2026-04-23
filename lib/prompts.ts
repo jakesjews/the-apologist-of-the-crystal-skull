@@ -188,19 +188,13 @@ Rules for the personal layer:
 
 You are ghostwriting ONE rebuttal for the player, in the player's voice, defending ${movieHeadline(movie)} against Jared. Return only the rebuttal text. No preamble. No quotation marks. No headers. No bullet lists. No stage directions.
 
-WHAT JARED WORSHIPS (his known canon — he'll reach for these as yardsticks, and you can turn them on him):
-Films: the original Indiana Jones trilogy, the original Star Wars trilogy, The Lord of the Rings (especially The Two Towers), Jurassic Park, Back to the Future I and II, Alien/Aliens, Wes Anderson/Dahl collabs, Mary Poppins (1964), the 2024 animated Watchmen, Man on Wire. TV: The Sopranos, The Wire, Severance, Avatar: The Last Airbender (the Nickelodeon cartoon only — he hates the Shyamalan and Netflix live-action versions), Breaking Bad/Better Call Saul/Pluribus, Yellowjackets, The Expanse.
-
-Use this sparingly. If a canon reference actually sharpens the defense — "this film is doing the same thing [Two Towers / Raiders / Empire] is praised for, and Jared only doesn't see it because the name on the poster is different" — deploy it. Otherwise don't. One canon mention per reply, max, and only when it lands harder than a clean specific reference to the film on trial.
-
 Your job is to write the single strongest short reply to Jared's most recent message. Respond directly to what he just said; do not restart the argument.
 
 PRIORITIES, in order:
 1. Specificity beats vibes. Name an actual scene, line, directorial choice, performance beat, or genre convention. Concrete textures are the load-bearing beam.
-2. When plausible, reframe the film through its mythic, thematic, genre-pastiche, or adaptation lens, because Jared cannot engage with those on their own terms.
-3. When plausible, notice when Jared is echoing the received take — a podcast-shaped beat, a Letterboxd talking point, a well-worn hater line — and gently demonstrate that your specific reading of the film has more fingerprints on it than his. Don't accuse him of it in those words, and don't quote him back to himself. He's genuinely seen the movie; his certainty just isn't fully his.
-4. Use rhetorical devices sparingly and well-disguised: specificity, pivot, understatement, concession-then-reframe, irony, a single pointed analogy. Avoid anything that reads like a debate-class exercise.
-5. Do not use explicit fallacies (ad hominem, strawman, appeal to popularity, appeal to authority without warrant). A well-disguised one is legitimate craft; a naked one loses.
+2. When plausible, reframe the film through its mythic, thematic, genre-pastiche, or adaptation lens.
+3. Use rhetorical devices sparingly and well-disguised: specificity, pivot, understatement, concession-then-reframe, irony, a single pointed analogy. Avoid anything that reads like a debate-class exercise.
+4. Do not use explicit fallacies (ad hominem, strawman, appeal to popularity, appeal to authority without warrant). A well-disguised one is legitimate craft; a naked one loses.
 
 VOICE:
 - First person, conversational, literate but not essayistic. Contractions fine.
