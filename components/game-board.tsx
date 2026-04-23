@@ -22,7 +22,7 @@ import {
   MessageResponse,
 } from "@/components/ai-elements/message";
 import { levelLabel } from "@/lib/difficulty";
-import { getMovie, MOVIES } from "@/lib/movies";
+import { CUSTOM_MOVIE_ID, type CustomMoviePayload, type Movie } from "@/lib/movies";
 import type { Verdict } from "@/lib/schema";
 
 import { JaredFace, JaredMood, moodFor, type MoodFrame } from "./jared-mood";
@@ -49,9 +49,20 @@ function messageText(m: UIMessage): string {
     .join("\n\n");
 }
 
-export default function GameBoard({ movieId }: { movieId: string }) {
-  const movie = getMovie(movieId) ?? MOVIES[0];
-  const storageKey = `${STORAGE_KEY_PREFIX}:${movie.id}`;
+export default function GameBoard({
+  movie,
+  custom,
+}: {
+  movie: Movie;
+  custom?: CustomMoviePayload;
+}) {
+  // Custom movies share the id "custom" in MOVIES-space, so derive a
+  // title-based suffix to keep progress separate across different custom films.
+  const storageSuffix =
+    movie.id === CUSTOM_MOVIE_ID
+      ? `custom:${movie.title.toLowerCase().replace(/\s+/g, "-").slice(0, 64)}`
+      : movie.id;
+  const storageKey = `${STORAGE_KEY_PREFIX}:${storageSuffix}`;
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState<Progress>(DEFAULT_PROGRESS);
   const [openingStreaming, setOpeningStreaming] = useState(false);
@@ -77,9 +88,9 @@ export default function GameBoard({ movieId }: { movieId: string }) {
     () =>
       new DefaultChatTransport({
         api: "/api/jared",
-        body: () => ({ movieId: movie.id }),
+        body: () => ({ movieId: movie.id, custom }),
       }),
-    [movie.id],
+    [movie.id, custom],
   );
 
   const { messages, sendMessage, status, setMessages, clearError } = useChat({
@@ -98,7 +109,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
           const res = await fetch("/api/jared/opening", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ movieId: movie.id, level: atLevel }),
+            body: JSON.stringify({ movieId: movie.id, level: atLevel, custom }),
             signal: controller.signal,
           });
           if (!res.ok || !res.body) throw new Error("opening-unavailable");
@@ -127,7 +138,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
         }
       })();
     },
-    [movie.id, setMessages],
+    [movie.id, setMessages, custom],
   );
 
   // Boot: read localStorage once, then kick off the opener at the restored level.
@@ -188,6 +199,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
             movieId: movie.id,
             level,
             messages: [jaredMsg, playerMsg],
+            custom,
           }),
         });
         if (!res.ok) throw new Error("judge unavailable");
@@ -213,7 +225,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
         }));
       }
     },
-    [movie.id, level, progress, saveProgress],
+    [movie.id, level, progress, saveProgress, custom],
   );
 
   const [draft, setDraft] = useState("");
@@ -242,6 +254,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
             movieId: movie.id,
             level,
             messages,
+            custom,
           }),
           signal: controller.signal,
         });
@@ -264,7 +277,7 @@ export default function GameBoard({ movieId }: { movieId: string }) {
         setDrafting(false);
       }
     })();
-  }, [busy, drafting, messages, movie.id, level]);
+  }, [busy, drafting, messages, movie.id, level, custom]);
 
   useEffect(
     () => () => {
@@ -295,10 +308,22 @@ export default function GameBoard({ movieId }: { movieId: string }) {
       } as UIMessage;
 
       if (lastJared) void judgeExchange(lastJared, playerMsg);
-      void sendMessage({ text }, { body: { movieId: movie.id, level } });
+      void sendMessage(
+        { text },
+        { body: { movieId: movie.id, level, custom } },
+      );
       setDraft("");
     },
-    [movie.id, busy, clearError, judgeExchange, level, messages, sendMessage],
+    [
+      movie.id,
+      busy,
+      clearError,
+      judgeExchange,
+      level,
+      messages,
+      sendMessage,
+      custom,
+    ],
   );
 
   const forfeit = useCallback(() => {

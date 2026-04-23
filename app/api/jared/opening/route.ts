@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { assertAnthropicKey, jaredModel } from "@/lib/anthropic";
 import { profile } from "@/lib/difficulty";
-import { getMovie } from "@/lib/movies";
+import { CustomMoviePayloadSchema, resolveMovie } from "@/lib/movies";
 import { buildJaredSystem } from "@/lib/prompts";
 
 export const runtime = "nodejs";
@@ -13,6 +13,7 @@ export const maxDuration = 60;
 const RequestSchema = z.object({
   movieId: z.string(),
   level: z.number().int().positive(),
+  custom: CustomMoviePayloadSchema.optional(),
 });
 
 export async function POST(req: Request) {
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const movie = getMovie(parsed.data.movieId);
+  const movie = resolveMovie(parsed.data.movieId, parsed.data.custom);
   if (!movie) {
     return NextResponse.json({ error: "Unknown movie" }, { status: 404 });
   }

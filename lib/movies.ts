@@ -1,10 +1,44 @@
+import { z } from "zod";
+
 export type Movie = {
   id: string;
   title: string;
-  year: number;
-  director: string;
+  year?: number;
+  director?: string;
   locked: boolean;
 };
+
+export function movieHeadline(movie: Movie): string {
+  const y = movie.year ? String(movie.year) : null;
+  const d = movie.director ? `dir. ${movie.director}` : null;
+  const parts = [y, d].filter(Boolean);
+  return parts.length ? `"${movie.title}" (${parts.join(", ")})` : `"${movie.title}"`;
+}
+
+export const CUSTOM_MOVIE_ID = "custom";
+
+export const CustomMoviePayloadSchema = z.object({
+  title: z.string().min(1).max(200),
+  year: z.number().int().positive().optional(),
+  director: z.string().max(120).optional(),
+});
+export type CustomMoviePayload = z.infer<typeof CustomMoviePayloadSchema>;
+
+export function resolveMovie(
+  movieId: string,
+  custom?: CustomMoviePayload,
+): Movie | undefined {
+  if (movieId === CUSTOM_MOVIE_ID && custom) {
+    return {
+      id: CUSTOM_MOVIE_ID,
+      title: custom.title,
+      year: custom.year,
+      director: custom.director,
+      locked: false,
+    };
+  }
+  return getMovie(movieId);
+}
 
 export const MOVIES: Movie[] = [
   {

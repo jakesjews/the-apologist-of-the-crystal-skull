@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CustomMovieForm } from "@/components/custom-movie-form";
 import { MOVIES } from "@/lib/movies";
 
 export default function Home() {
@@ -123,6 +124,8 @@ export default function Home() {
               ))}
             </ol>
           </div>
+
+          <CustomMovieForm />
         </div>
       </section>
     </main>
