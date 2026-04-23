@@ -2,9 +2,9 @@ import { generateText, Output, type UIMessage } from "ai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { assertAnthropicKey, judgeModel } from "@/lib/anthropic";
 import { profile } from "@/lib/difficulty";
 import { CustomMoviePayloadSchema, resolveMovie } from "@/lib/movies";
+import { assertOpenAIKey, judgeModel } from "@/lib/openai";
 import { buildJudgeSystem, transcriptForJudge } from "@/lib/prompts";
 import { VerdictSchema } from "@/lib/schema";
 
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    assertAnthropicKey();
+    assertOpenAIKey();
   } catch {
     return NextResponse.json(
       { error: "Server is not configured." },
@@ -56,13 +56,7 @@ export async function POST(req: Request) {
       model: judgeModel(),
       output: Output.object({ schema: VerdictSchema }),
       messages: [
-        {
-          role: "system",
-          content: system,
-          providerOptions: {
-            anthropic: { cacheControl: { type: "ephemeral" } },
-          },
-        },
+        { role: "system", content: system },
         {
           role: "user",
           content: `The completed argument transcript follows. Render your verdict per the rubric for level ${diff.level}.\n\n${transcriptBlock}`,
@@ -70,10 +64,7 @@ export async function POST(req: Request) {
       ],
       maxOutputTokens: 4000,
       providerOptions: {
-        anthropic: {
-          thinking: { type: "adaptive" },
-          effort: "medium",
-        },
+        openai: { reasoningEffort: "low" },
       },
     });
 
