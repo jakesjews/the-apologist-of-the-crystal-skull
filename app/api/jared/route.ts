@@ -86,6 +86,15 @@ export async function POST(req: Request) {
         effort: "medium",
       },
     },
+    onFinish: ({ usage, providerMetadata }) => {
+      console.log("[jared] usage", {
+        input: usage.inputTokens,
+        output: usage.outputTokens,
+        reasoning: usage.reasoningTokens,
+        cachedInput: usage.cachedInputTokens,
+        anthropic: providerMetadata?.anthropic,
+      });
+    },
   });
 
   return result.toUIMessageStreamResponse();
