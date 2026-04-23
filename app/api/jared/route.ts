@@ -86,14 +86,6 @@ export async function POST(req: Request) {
         effort: "medium",
       },
     },
-    onFinish: ({ usage, providerMetadata, finishReason }) => {
-      console.log("[jared] full usage", JSON.stringify(usage, null, 2));
-      console.log(
-        "[jared] providerMetadata",
-        JSON.stringify(providerMetadata, null, 2),
-      );
-      console.log("[jared] finishReason", finishReason);
-    },
   });
 
   return result.toUIMessageStreamResponse();
