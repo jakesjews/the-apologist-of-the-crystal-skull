@@ -9,14 +9,9 @@ const anthropic = createAnthropic({
 });
 
 export const JARED_MODEL_ID = "claude-opus-4-7";
-export const JUDGE_MODEL_ID = "claude-opus-4-7";
 
 export function jaredModel() {
   return anthropic(JARED_MODEL_ID);
-}
-
-export function judgeModel() {
-  return anthropic(JUDGE_MODEL_ID);
 }
 
 export function assertAnthropicKey() {
