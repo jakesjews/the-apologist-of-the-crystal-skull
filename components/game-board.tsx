@@ -27,19 +27,13 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { levelLabel } from "@/lib/difficulty";
-import { CUSTOM_MOVIE_ID, type CustomMoviePayload, type Movie } from "@/lib/movies";
+import { type CustomMoviePayload, type Movie } from "@/lib/movies";
 import type { Verdict } from "@/lib/schema";
 
 import { JaredFace, JaredMood, moodFor, type MoodFrame } from "./jared-mood";
 
-const STORAGE_KEY_PREFIX = "apologist.progress.v1";
-
-type Progress = { highestLevel: number; streak: number; humiliation: number };
-const DEFAULT_PROGRESS: Progress = {
-  highestLevel: 1,
-  streak: 0,
-  humiliation: 0,
-};
+type Progress = { streak: number; humiliation: number };
+const DEFAULT_PROGRESS: Progress = { streak: 0, humiliation: 0 };
 
 type InlineVerdict = "pending" | Verdict | { error: string };
 
@@ -61,30 +55,11 @@ export default function GameBoard({
   movie: Movie;
   custom?: CustomMoviePayload;
 }) {
-  // Custom movies share the id "custom" in MOVIES-space, so derive a
-  // title-based suffix to keep progress separate across different custom films.
-  const storageSuffix =
-    movie.id === CUSTOM_MOVIE_ID
-      ? `custom:${movie.title.toLowerCase().replace(/\s+/g, "-").slice(0, 64)}`
-      : movie.id;
-  const storageKey = `${STORAGE_KEY_PREFIX}:${storageSuffix}`;
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState<Progress>(DEFAULT_PROGRESS);
   const [openingStreaming, setOpeningStreaming] = useState(false);
   const [verdicts, setVerdicts] = useState<Record<string, InlineVerdict>>({});
   const [moodByMsg, setMoodByMsg] = useState<Record<string, MoodFrame>>({});
-
-  const saveProgress = useCallback(
-    (next: Progress) => {
-      setProgress(next);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-    },
-    [storageKey],
-  );
 
   // Transport is intentionally stable across level changes — handleSubmit
   // passes the current level in the per-call body, so rebuilding the transport
@@ -146,30 +121,15 @@ export default function GameBoard({
     [movie.id, setMessages, custom],
   );
 
-  // Boot: read localStorage once, then kick off the opener at the restored level.
   const bootedRef = useRef(false);
   useEffect(() => {
     if (bootedRef.current) return;
     bootedRef.current = true;
-    let startLevel = 1;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<Progress>;
-        setProgress({ ...DEFAULT_PROGRESS, ...parsed });
-        if (parsed.highestLevel && parsed.highestLevel > 1) {
-          startLevel = parsed.highestLevel;
-          setLevel(parsed.highestLevel);
-        }
-      }
-    } catch {
-      // ignore
-    }
-    startOpener(startLevel);
+    startOpener(1);
     return () => {
       openerControllerRef.current?.abort();
     };
-  }, [startOpener, storageKey]);
+  }, [startOpener]);
 
   const busy =
     openingStreaming || status === "submitted" || status === "streaming";
@@ -213,13 +173,12 @@ export default function GameBoard({
 
         if (verdict.winner === "player") {
           setLevel((l) => l + 1);
-          saveProgress({
-            highestLevel: Math.max(progress.highestLevel, level + 1),
-            streak: progress.streak + 1,
-            humiliation: progress.humiliation + Math.max(1, Math.round(level / 2)),
-          });
+          setProgress((p) => ({
+            streak: p.streak + 1,
+            humiliation: p.humiliation + Math.max(1, Math.round(level / 2)),
+          }));
         } else if (verdict.winner === "jared") {
-          saveProgress({ ...progress, streak: 0 });
+          setProgress((p) => ({ ...p, streak: 0 }));
         }
       } catch (err) {
         setVerdicts((v) => ({
@@ -230,7 +189,7 @@ export default function GameBoard({
         }));
       }
     },
-    [movie.id, level, progress, saveProgress, custom],
+    [movie.id, level, custom],
   );
 
   const [draft, setDraft] = useState("");
@@ -337,9 +296,9 @@ export default function GameBoard({
     setMoodByMsg({});
     clearError();
     setLevel(1);
-    saveProgress({ ...progress, streak: 0 });
+    setProgress(DEFAULT_PROGRESS);
     startOpener(1);
-  }, [clearError, progress, saveProgress, setMessages, startOpener]);
+  }, [clearError, setMessages, startOpener]);
 
   return (
     <div className="flex flex-col gap-4 flex-1 min-h-0">
