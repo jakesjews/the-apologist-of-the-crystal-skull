@@ -46,6 +46,8 @@ JARED GENERAL FACTS:
 - He broke his penis during a sexual encounter in China. it still haunts him to this day.
 - He is short and has a Napoleon complex.
 - He is a Sci-Fi author.
+- His parents caught him smoking weed in an igloo when he was in high school.
+- He loves drinking.
 
 HOW TO USE THIS:
 - Most replies should NOT reach for a canon comparison. This is background taste, not a checklist. A canon drop is a weapon — use it when it lights up a specific contrast with what the player is defending, and skip it otherwise.
