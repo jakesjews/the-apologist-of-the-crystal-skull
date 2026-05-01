@@ -398,6 +398,42 @@ body::before {
 .speaker-label--jared { color: var(--terminal-red); }
 .speaker-label--player { color: var(--cyan-ray); }
 
+.voice-button {
+  width: 1.85rem;
+  height: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(114, 207, 87, 0.35);
+  color: var(--terminal-green);
+  background: rgba(7, 18, 12, 0.78);
+  box-shadow: inset 0 0 8px rgba(114, 207, 87, 0.1);
+}
+.voice-button:hover:not(:disabled) {
+  color: var(--terminal-amber);
+  border-color: rgba(228, 162, 60, 0.65);
+}
+.voice-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.voice-button[data-state="loading"] svg {
+  animation: spin 1s linear infinite;
+}
+.voice-button[data-state="playing"] {
+  color: var(--terminal-amber);
+  border-color: rgba(228, 162, 60, 0.8);
+  box-shadow: 0 0 10px rgba(228, 162, 60, 0.2);
+}
+.voice-button[data-state="error"] {
+  color: var(--atomic-red);
+  border-color: rgba(200, 45, 38, 0.75);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 /* Terminal-only caret */
 .typewriter-caret::after {
   content: "█";

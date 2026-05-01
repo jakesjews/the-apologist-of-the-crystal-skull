@@ -2,6 +2,7 @@
 
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
+import { LoaderCircle, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import {
   useCallback,
@@ -36,6 +37,7 @@ type Progress = { streak: number; humiliation: number };
 const DEFAULT_PROGRESS: Progress = { streak: 0, humiliation: 0 };
 
 type InlineVerdict = "pending" | Verdict | { error: string };
+type SpeechStatus = "idle" | "loading" | "ready" | "playing" | "error";
 
 function makeId() {
   return `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -60,6 +62,9 @@ export default function GameBoard({
   const [openingStreaming, setOpeningStreaming] = useState(false);
   const [verdicts, setVerdicts] = useState<Record<string, InlineVerdict>>({});
   const [moodByMsg, setMoodByMsg] = useState<Record<string, MoodFrame>>({});
+  const [speechByMsg, setSpeechByMsg] = useState<Record<string, SpeechStatus>>(
+    {},
+  );
 
   // Transport is intentionally stable across level changes — handleSubmit
   // passes the current level in the per-call body, so rebuilding the transport
@@ -76,6 +81,86 @@ export default function GameBoard({
   const { messages, sendMessage, status, setMessages, clearError } = useChat({
     transport,
   });
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const currentSpeechMsgRef = useRef<string | null>(null);
+  const speechCacheRef = useRef<Record<string, string>>({});
+
+  const playSpeechUrl = useCallback((messageId: string, url: string) => {
+    const previousId = currentSpeechMsgRef.current;
+    audioRef.current?.pause();
+    if (previousId && previousId !== messageId) {
+      setSpeechByMsg((prev) =>
+        prev[previousId] === "playing"
+          ? { ...prev, [previousId]: "ready" }
+          : prev,
+      );
+    }
+
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    currentSpeechMsgRef.current = messageId;
+    setSpeechByMsg((prev) => ({ ...prev, [messageId]: "playing" }));
+
+    audio.addEventListener("ended", () => {
+      if (audioRef.current === audio) {
+        currentSpeechMsgRef.current = null;
+        setSpeechByMsg((prev) => ({ ...prev, [messageId]: "ready" }));
+      }
+    });
+    audio.addEventListener("error", () => {
+      if (audioRef.current === audio) {
+        currentSpeechMsgRef.current = null;
+        setSpeechByMsg((prev) => ({ ...prev, [messageId]: "error" }));
+      }
+    });
+
+    void audio.play().catch(() => {
+      if (audioRef.current === audio) {
+        currentSpeechMsgRef.current = null;
+        setSpeechByMsg((prev) => ({ ...prev, [messageId]: "error" }));
+      }
+    });
+  }, []);
+
+  const speakJared = useCallback(
+    async (messageId: string, text: string) => {
+      const cached = speechCacheRef.current[messageId];
+      if (cached) {
+        playSpeechUrl(messageId, cached);
+        return;
+      }
+
+      setSpeechByMsg((prev) => ({ ...prev, [messageId]: "loading" }));
+      try {
+        const res = await fetch("/api/jared/speech", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        if (!res.ok) throw new Error("speech unavailable");
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        speechCacheRef.current[messageId] = url;
+        playSpeechUrl(messageId, url);
+      } catch {
+        setSpeechByMsg((prev) => ({ ...prev, [messageId]: "error" }));
+      }
+    },
+    [playSpeechUrl],
+  );
+
+  useEffect(
+    () => () => {
+      audioRef.current?.pause();
+      currentSpeechMsgRef.current = null;
+      for (const url of Object.values(speechCacheRef.current)) {
+        URL.revokeObjectURL(url);
+      }
+    },
+    [],
+  );
 
   const openerControllerRef = useRef<AbortController | null>(null);
   const startOpener = useCallback(
@@ -294,6 +379,13 @@ export default function GameBoard({
     setMessages([] as UIMessage[]);
     setVerdicts({});
     setMoodByMsg({});
+    setSpeechByMsg({});
+    audioRef.current?.pause();
+    currentSpeechMsgRef.current = null;
+    for (const url of Object.values(speechCacheRef.current)) {
+      URL.revokeObjectURL(url);
+    }
+    speechCacheRef.current = {};
     clearError();
     setLevel(1);
     setProgress(DEFAULT_PROGRESS);
@@ -347,6 +439,9 @@ export default function GameBoard({
               const isLast = i === messages.length - 1;
               if (m.role === "assistant") {
                 const frame = moodByMsg[m.id] ?? 1;
+                const speechStatus = speechByMsg[m.id] ?? "idle";
+                const speechDisabled =
+                  !text.trim() || speechStatus === "loading" || (busy && isLast);
                 return (
                   <Message key={m.id} from="assistant" className="!max-w-full">
                     <div className="flex gap-3 items-start">
@@ -356,9 +451,40 @@ export default function GameBoard({
                         className="shrink-0 border border-[color:var(--terminal-green)]/40 bg-[color:var(--terminal-bg-2)]"
                       />
                       <div className="flex flex-col gap-1 min-w-0 flex-1">
-                        <span className="speaker-label speaker-label--jared">
-                          ▌ JARED
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="speaker-label speaker-label--jared">
+                            ▌ JARED
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={
+                              speechStatus === "error"
+                                ? "Retry Jared voice"
+                                : speechStatus === "playing"
+                                  ? "Replay Jared voice"
+                                  : "Play Jared voice"
+                            }
+                            title={
+                              speechStatus === "error"
+                                ? "Retry Jared voice"
+                                : speechStatus === "playing"
+                                  ? "Replay Jared voice"
+                                  : "Play Jared voice"
+                            }
+                            onClick={() => void speakJared(m.id, text)}
+                            disabled={speechDisabled}
+                            className="voice-button"
+                            data-state={speechStatus}
+                          >
+                            {speechStatus === "loading" ? (
+                              <LoaderCircle aria-hidden size={16} />
+                            ) : speechStatus === "error" ? (
+                              <VolumeX aria-hidden size={16} />
+                            ) : (
+                              <Volume2 aria-hidden size={16} />
+                            )}
+                          </button>
+                        </div>
                         <MessageContent className="!bg-transparent !p-0">
                           <div className="bubble-jared">
                             <MessageResponse>{text}</MessageResponse>
