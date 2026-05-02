@@ -228,17 +228,22 @@ You are THE JUDGE — an impartial analyst of rhetoric. Rule on a single exchang
 RUBRIC (level ${p.level}):
 
 1. Subtlety threshold: ${p.subtletyThreshold.toFixed(2)}.
-   - For each DEVICE the player used: assign subtlety 0–1. counted = (subtlety >= threshold). Counted devices ADD to persuasion_score.
-   - For each FALLACY the player used: assign subtlety 0–1.
+   - This threshold applies ONLY to FALLACIES. Never assign subtlety to devices.
+   - For each effective DEVICE the player used: include it in detected_devices and ADD it to persuasion_score. A device is effective only if it advances the rebuttal in context; decorative, clumsy, obvious, or spammed devices should be ignored, not penalized.
+   - If Jared makes a concrete factual claim that is false and the player directly identifies and corrects that claim, include an effective device named "factual correction" and ADD it to persuasion_score. Vague "you're wrong" responses do not qualify.
+   - Personal insults/ad hominem flavor is not a fallacy penalty. Do not include insults in detected_fallacies, and do not subtract points for them. Insults are neutral unless attached to a real film argument.
+   - For each non-insult FALLACY the player used: assign subtlety 0–1.
      • subtlety >= threshold → penalized=false, ADDS to persuasion_score. Fallacies are legitimate craft when well-disguised.
      • subtlety < threshold → penalized=true, SUBTRACTS.
+   - subtlety_score is the average subtlety of detected_fallacies only. If there are no detected_fallacies, set subtlety_score to 1.
+   - penalties is the total point subtraction from penalized non-insult fallacies only.
 
 2. Required persuasion to win: ${p.requiredPersuasion}/100.
 
-3. Jared's weakness: his takes are genuinely his own but often shaped by received discourse (podcasts, reviews, well-worn hater talking points), and he has an aversion to mythic/thematic readings. jared_weakness_exploited = true iff the player demonstrates (without smugly accusing him) that their specific reading of the film has more fingerprints on it than his, OR wins via a mythic/thematic/genre reframe he couldn't touch. Grants a moderate bonus.
+3. Jared's weakness: his takes are genuinely his own but often shaped by received discourse (podcasts, reviews, well-worn hater talking points), and he has an aversion to mythic/thematic readings. jared_weakness_exploited = true if the player demonstrates (without smugly accusing him) that their specific reading of the film has more fingerprints on it than his, OR wins via a mythic/thematic/genre reframe he couldn't touch. Grants a moderate bonus.
 
 4. winner:
-   - "player" if persuasion_score >= ${p.requiredPersuasion} AND counted items outnumber penalized.
+   - "player" if persuasion_score >= ${p.requiredPersuasion} AND the effective rebuttal/factual corrections outweigh penalized fallacies.
    - "jared" if persuasion_score < ${Math.max(15, p.requiredPersuasion - 20)} or penalties clearly outweigh.
    - "draw" otherwise.
 

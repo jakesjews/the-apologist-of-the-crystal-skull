@@ -3,8 +3,6 @@ import { z } from "zod";
 export const DetectedDeviceSchema = z.object({
   name: z.string(),
   quote: z.string(),
-  subtlety: z.number().describe("0 to 1"),
-  counted: z.boolean(),
   note: z.string(),
 });
 

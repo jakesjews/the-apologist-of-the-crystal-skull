@@ -615,6 +615,7 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
     fallacies.length === 1 ? "1 fallacy" : fallacies.length ? `${fallacies.length} fallacies` : "";
   const summary = [deviceLabel, fallacyLabel].filter(Boolean).join(" · ");
   const hasBreakdown = devices.length + fallacies.length > 0;
+  const hasFallacies = fallacies.length > 0;
 
   return (
     <div
@@ -628,9 +629,11 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
         >
           {label} · {Math.round(verdict.persuasion_score)}
         </span>
-        <span className="terminal text-[0.95rem] text-[color:var(--terminal-amber)] uppercase tracking-[0.1em]">
-          Sub {Math.round(verdict.subtlety_score * 100)}
-        </span>
+        {hasFallacies ? (
+          <span className="terminal text-[0.95rem] text-[color:var(--terminal-amber)] uppercase tracking-[0.1em]">
+            Fallacy subtlety {Math.round(verdict.subtlety_score * 100)}
+          </span>
+        ) : null}
         {verdict.jared_weakness_exploited ? (
           <span className="display text-[0.75rem] text-[color:var(--atomic-red)] tracking-[0.1em]">
             ★ Outread him
@@ -657,10 +660,8 @@ function VerdictStrip({ verdict }: { verdict: InlineVerdict | undefined }) {
                     <BreakdownItem
                       key={`d-${i}`}
                       name={d.name}
-                      status={d.counted ? "counted" : "uncounted"}
-                      color={d.counted ? "var(--radium)" : "var(--terminal-amber)"}
-                      dim={!d.counted}
-                      subtlety={d.subtlety}
+                      color="var(--radium)"
+                      dim={false}
                       quote={d.quote}
                       note={d.note}
                     />
@@ -720,14 +721,17 @@ function BreakdownItem({
   note,
 }: {
   name: string;
-  status: string;
+  status?: string;
   color: string;
   dim: boolean;
-  subtlety: number;
+  subtlety?: number;
   quote: string;
   note: string;
 }) {
-  const pct = Math.max(0, Math.min(100, Math.round(subtlety * 100)));
+  const pct =
+    typeof subtlety === "number"
+      ? Math.max(0, Math.min(100, Math.round(subtlety * 100)))
+      : null;
   return (
     <li
       className={`flex flex-col gap-1 py-1.5 border-t border-dashed border-[color:var(--terminal-amber)]/20 first:border-t-0 ${dim ? "opacity-60" : ""}`}
@@ -739,28 +743,34 @@ function BreakdownItem({
         >
           {name}
         </span>
-        <span
-          className="terminal uppercase tracking-[0.1em] text-[0.7rem] opacity-80"
-          style={{ color }}
-        >
-          · {status}
-        </span>
-        <div
-          className="relative h-1 w-16 overflow-hidden"
-          style={{ backgroundColor: "color-mix(in srgb, var(--terminal-amber) 15%, transparent)" }}
-          aria-hidden
-        >
-          <div
-            className="absolute inset-y-0 left-0"
-            style={{ width: `${pct}%`, backgroundColor: color }}
-          />
-        </div>
-        <span
-          className="terminal text-[0.7rem] tracking-[0.1em]"
-          style={{ color }}
-        >
-          {pct}%
-        </span>
+        {status ? (
+          <span
+            className="terminal uppercase tracking-[0.1em] text-[0.7rem] opacity-80"
+            style={{ color }}
+          >
+            · {status}
+          </span>
+        ) : null}
+        {pct !== null ? (
+          <>
+            <div
+              className="relative h-1 w-16 overflow-hidden"
+              style={{ backgroundColor: "color-mix(in srgb, var(--terminal-amber) 15%, transparent)" }}
+              aria-hidden
+            >
+              <div
+                className="absolute inset-y-0 left-0"
+                style={{ width: `${pct}%`, backgroundColor: color }}
+              />
+            </div>
+            <span
+              className="terminal text-[0.7rem] tracking-[0.1em]"
+              style={{ color }}
+            >
+              {pct}%
+            </span>
+          </>
+        ) : null}
       </div>
       <blockquote className="serif italic text-[0.9rem] text-[color:var(--terminal-amber)] line-clamp-2 sm:line-clamp-3">
         &ldquo;{quote}&rdquo;
