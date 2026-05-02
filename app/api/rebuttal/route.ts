@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { assertAnthropicKey, jaredModel } from "@/lib/anthropic";
+import { profile } from "@/lib/difficulty";
 import { CustomMoviePayloadSchema, resolveMovie } from "@/lib/movies";
 import { buildAdvocateSystem } from "@/lib/prompts";
 
@@ -48,6 +49,8 @@ export async function POST(req: Request) {
     );
   }
 
+  const diff = profile(parsed.data.level);
+
   // The model needs to write the next player turn, so flip roles: Jared's
   // attacks become user messages and prior player rebuttals become assistant
   // messages. This leaves Jared's latest message as the final user turn.
@@ -60,7 +63,7 @@ export async function POST(req: Request) {
   const cached: ModelMessage[] = [
     {
       role: "system",
-      content: buildAdvocateSystem(movie),
+      content: buildAdvocateSystem(movie, diff),
       providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
     },
     ...modelMessages,

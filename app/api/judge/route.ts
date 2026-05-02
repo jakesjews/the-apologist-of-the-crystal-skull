@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { profile } from "@/lib/difficulty";
 import { CustomMoviePayloadSchema, resolveMovie } from "@/lib/movies";
-import { assertOpenAIKey, judgeModel } from "@/lib/openai";
+import { assertOpenAIKey, judgeModel, judgeWebSearchTool } from "@/lib/openai";
 import { buildJudgeSystem, transcriptForJudge } from "@/lib/prompts";
 import { VerdictSchema } from "@/lib/schema";
 
@@ -55,6 +55,10 @@ export async function POST(req: Request) {
     const { output: verdict } = await generateText({
       model: judgeModel(),
       output: Output.object({ schema: VerdictSchema }),
+      tools: {
+        web_search: judgeWebSearchTool(),
+      },
+      toolChoice: "auto",
       messages: [
         { role: "system", content: system },
         {
