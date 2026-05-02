@@ -27,6 +27,11 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  createArenaAnnouncer,
+  type ArenaAnnouncer,
+  type RoundLoser,
+} from "@/lib/arena-announcer";
 import { levelLabel } from "@/lib/difficulty";
 import { type CustomMoviePayload, type Movie } from "@/lib/movies";
 import type { Verdict } from "@/lib/schema";
@@ -85,6 +90,28 @@ export default function GameBoard({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentSpeechMsgRef = useRef<string | null>(null);
   const speechCacheRef = useRef<Record<string, string>>({});
+  const announcerRef = useRef<ArenaAnnouncer | null>(null);
+
+  const announcer = useCallback(() => {
+    announcerRef.current ??= createArenaAnnouncer();
+    return announcerRef.current;
+  }, []);
+
+  const primeAnnouncerAudio = useCallback(() => {
+    announcer().prime();
+  }, [announcer]);
+
+  const stopAnnouncerAudio = useCallback(() => {
+    announcerRef.current?.stop();
+    announcerRef.current = null;
+  }, []);
+
+  const playRoundLossAnnouncer = useCallback(
+    (loser: RoundLoser) => {
+      announcer().play(loser);
+    },
+    [announcer],
+  );
 
   const playSpeechUrl = useCallback((messageId: string, url: string) => {
     const previousId = currentSpeechMsgRef.current;
@@ -158,8 +185,9 @@ export default function GameBoard({
       for (const url of Object.values(speechCacheRef.current)) {
         URL.revokeObjectURL(url);
       }
+      stopAnnouncerAudio();
     },
-    [],
+    [stopAnnouncerAudio],
   );
 
   const openerControllerRef = useRef<AbortController | null>(null);
@@ -257,12 +285,14 @@ export default function GameBoard({
         setVerdicts((v) => ({ ...v, [key]: verdict }));
 
         if (verdict.winner === "player") {
+          playRoundLossAnnouncer("jared");
           setLevel((l) => l + 1);
           setProgress((p) => ({
             streak: p.streak + 1,
             humiliation: p.humiliation + Math.max(1, Math.round(level / 2)),
           }));
         } else if (verdict.winner === "jared") {
+          playRoundLossAnnouncer("player");
           setProgress((p) => ({ ...p, streak: 0 }));
         }
       } catch (err) {
@@ -274,7 +304,7 @@ export default function GameBoard({
         }));
       }
     },
-    [movie.id, level, custom],
+    [movie.id, level, custom, playRoundLossAnnouncer],
   );
 
   const [draft, setDraft] = useState("");
@@ -346,6 +376,7 @@ export default function GameBoard({
       const text = rawText.trim();
       if (!text || busy) return;
       clearError();
+      primeAnnouncerAudio();
 
       const lastJared = [...messages]
         .reverse()
@@ -372,6 +403,7 @@ export default function GameBoard({
       messages,
       sendMessage,
       custom,
+      primeAnnouncerAudio,
     ],
   );
 
@@ -381,6 +413,7 @@ export default function GameBoard({
     setMoodByMsg({});
     setSpeechByMsg({});
     audioRef.current?.pause();
+    stopAnnouncerAudio();
     currentSpeechMsgRef.current = null;
     for (const url of Object.values(speechCacheRef.current)) {
       URL.revokeObjectURL(url);
@@ -390,7 +423,7 @@ export default function GameBoard({
     setLevel(1);
     setProgress(DEFAULT_PROGRESS);
     startOpener(1);
-  }, [clearError, setMessages, startOpener]);
+  }, [clearError, setMessages, startOpener, stopAnnouncerAudio]);
 
   return (
     <div className="flex flex-col gap-4 flex-1 min-h-0">
