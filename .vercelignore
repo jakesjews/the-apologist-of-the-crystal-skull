@@ -1,2 +1,7 @@
 .env*
 clips/
+node_modules
+.next
+.git
+*.tsbuildinfo
+.DS_Store
