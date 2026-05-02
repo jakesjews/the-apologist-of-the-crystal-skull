@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/clips/
 
 # next.js
 /.next/
