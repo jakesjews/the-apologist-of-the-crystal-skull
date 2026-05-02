@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 const REALM = 'Basic realm="The Apologist", charset="UTF-8"';
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   if (process.env.NODE_ENV !== "production") {
     return NextResponse.next();
   }
