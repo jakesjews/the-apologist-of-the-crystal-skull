@@ -2,7 +2,7 @@
 
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
-import { LoaderCircle, Volume2, VolumeX } from "lucide-react";
+import { LoaderCircle, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import {
   useCallback,
@@ -32,6 +32,12 @@ import {
   type ArenaAnnouncer,
   type RoundLoser,
 } from "@/lib/arena-announcer";
+import {
+  browserDictationSupported,
+  createBrowserDictation,
+  type BrowserDictation,
+  type DictationStatus,
+} from "@/lib/browser-dictation";
 import { levelLabel } from "@/lib/difficulty";
 import { type CustomMoviePayload, type Movie } from "@/lib/movies";
 import type { Verdict } from "@/lib/schema";
@@ -309,7 +315,53 @@ export default function GameBoard({
 
   const [draft, setDraft] = useState("");
   const [drafting, setDrafting] = useState(false);
+  const [dictationSupported, setDictationSupported] = useState(false);
+  const [dictationStatus, setDictationStatus] =
+    useState<DictationStatus>("idle");
+  const [dictationError, setDictationError] = useState<string | null>(null);
+  const draftRef = useRef("");
+  const dictationRef = useRef<BrowserDictation | null>(null);
   const ghostwriteControllerRef = useRef<AbortController | null>(null);
+
+  const updateDraft = useCallback((nextDraft: string) => {
+    draftRef.current = nextDraft;
+    setDraft(nextDraft);
+  }, []);
+
+  const dictation = useCallback(() => {
+    dictationRef.current ??= createBrowserDictation({
+      currentText: () => draftRef.current,
+      onError: setDictationError,
+      onStatus: setDictationStatus,
+      onText: updateDraft,
+    });
+    return dictationRef.current;
+  }, [updateDraft]);
+
+  useEffect(() => {
+    setDictationSupported(browserDictationSupported());
+    return () => {
+      dictationRef.current?.stop({ abort: true });
+      dictationRef.current = null;
+    };
+  }, []);
+
+  const stopDictation = useCallback(
+    ({ abort = false }: { abort?: boolean } = {}) => {
+      dictationRef.current?.stop({ abort });
+    },
+    [],
+  );
+
+  const toggleDictation = useCallback(() => {
+    const activeDictation = dictation();
+    if (activeDictation.listening()) {
+      activeDictation.stop();
+      return;
+    }
+
+    activeDictation.start();
+  }, [dictation]);
 
   const requestGhostwrite = useCallback(() => {
     if (busy || drafting) return;
@@ -318,13 +370,14 @@ export default function GameBoard({
       .find((m) => m.role === "assistant");
     if (!lastJared) return;
 
+    stopDictation({ abort: true });
     ghostwriteControllerRef.current?.abort();
     const controller = new AbortController();
     ghostwriteControllerRef.current = controller;
 
     (async () => {
       setDrafting(true);
-      setDraft("");
+      updateDraft("");
       try {
         const res = await fetch("/api/rebuttal", {
           method: "POST",
@@ -345,7 +398,7 @@ export default function GameBoard({
           const { value, done } = await reader.read();
           if (done) break;
           text += decoder.decode(value, { stream: true });
-          setDraft(text);
+          updateDraft(text);
         }
       } catch {
         // aborted or network error; leave whatever was streamed so user can edit
@@ -356,7 +409,16 @@ export default function GameBoard({
         setDrafting(false);
       }
     })();
-  }, [busy, drafting, messages, movie.id, level, custom]);
+  }, [
+    busy,
+    drafting,
+    messages,
+    movie.id,
+    level,
+    custom,
+    stopDictation,
+    updateDraft,
+  ]);
 
   useEffect(
     () => () => {
@@ -370,11 +432,30 @@ export default function GameBoard({
     !drafting &&
     messages.length > 0 &&
     messages[messages.length - 1]?.role === "assistant";
+  const canDictate =
+    dictationSupported &&
+    !busy &&
+    !drafting &&
+    messages.length > 0 &&
+    messages[messages.length - 1]?.role === "assistant";
+  const dictationActive = dictationStatus === "listening";
+  const dictationLabel = dictationActive
+    ? "Listening"
+    : dictationStatus === "error"
+      ? "Retry dictation"
+      : "Dictate";
+  const dictationTitle = dictationActive
+    ? "Stop dictation"
+    : dictationError ||
+      (dictationSupported
+        ? "Dictate your rebuttal"
+        : "Dictation is not supported in this browser");
 
   const handleSubmit = useCallback(
     (rawText: string) => {
       const text = rawText.trim();
       if (!text || busy) return;
+      stopDictation();
       clearError();
       primeAnnouncerAudio();
 
@@ -392,7 +473,7 @@ export default function GameBoard({
         { text },
         { body: { movieId: movie.id, level, custom } },
       );
-      setDraft("");
+      updateDraft("");
     },
     [
       movie.id,
@@ -404,6 +485,8 @@ export default function GameBoard({
       sendMessage,
       custom,
       primeAnnouncerAudio,
+      stopDictation,
+      updateDraft,
     ],
   );
 
@@ -414,6 +497,7 @@ export default function GameBoard({
     setSpeechByMsg({});
     audioRef.current?.pause();
     stopAnnouncerAudio();
+    stopDictation({ abort: true });
     currentSpeechMsgRef.current = null;
     for (const url of Object.values(speechCacheRef.current)) {
       URL.revokeObjectURL(url);
@@ -423,7 +507,13 @@ export default function GameBoard({
     setLevel(1);
     setProgress(DEFAULT_PROGRESS);
     startOpener(1);
-  }, [clearError, setMessages, startOpener, stopAnnouncerAudio]);
+  }, [
+    clearError,
+    setMessages,
+    startOpener,
+    stopAnnouncerAudio,
+    stopDictation,
+  ]);
 
   return (
     <div className="flex flex-col gap-4 flex-1 min-h-0">
@@ -567,9 +657,15 @@ export default function GameBoard({
       >
         <textarea
           className="parchment-input min-h-[88px] w-full"
-          placeholder={drafting ? "…ghostwriter drafting…" : "Rebut."}
+          placeholder={
+            drafting
+              ? "…ghostwriter drafting…"
+              : dictationActive
+                ? "…listening…"
+                : "Rebut."
+          }
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => updateDraft(e.target.value)}
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
               e.preventDefault();
@@ -587,6 +683,25 @@ export default function GameBoard({
             ☠ Forfeit
           </button>
           <div className="flex items-center gap-x-3 gap-y-2 flex-wrap justify-end ml-auto">
+            <button
+              type="button"
+              onClick={toggleDictation}
+              disabled={!canDictate && !dictationActive}
+              aria-pressed={dictationActive}
+              title={dictationTitle}
+              className={`terminal inline-flex items-center gap-1.5 text-[0.95rem] uppercase whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
+                dictationActive
+                  ? "text-[color:var(--atomic-red)] hover:text-[color:var(--atomic-red)]"
+                  : "text-[color:var(--ink-soft)] hover:text-[color:var(--atomic-red)]"
+              }`}
+            >
+              {dictationActive ? (
+                <MicOff aria-hidden size={15} />
+              ) : (
+                <Mic aria-hidden size={15} />
+              )}
+              {dictationLabel}
+            </button>
             <button
               type="button"
               onClick={requestGhostwrite}
