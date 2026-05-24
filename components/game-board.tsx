@@ -49,6 +49,12 @@ const DEFAULT_PROGRESS: Progress = { streak: 0, humiliation: 0 };
 
 type InlineVerdict = "pending" | Verdict | { error: string };
 type SpeechStatus = "idle" | "loading" | "ready" | "playing" | "error";
+type SpeechVoice = "jared" | "advocate";
+
+const SPEECH_ENDPOINT: Record<SpeechVoice, string> = {
+  jared: "/api/jared/speech",
+  advocate: "/api/rebuttal/speech",
+};
 
 function makeId() {
   return `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -156,8 +162,8 @@ export default function GameBoard({
     });
   }, []);
 
-  const speakJared = useCallback(
-    async (messageId: string, text: string) => {
+  const speak = useCallback(
+    async (messageId: string, text: string, voice: SpeechVoice) => {
       const cached = speechCacheRef.current[messageId];
       if (cached) {
         playSpeechUrl(messageId, cached);
@@ -166,7 +172,7 @@ export default function GameBoard({
 
       setSpeechByMsg((prev) => ({ ...prev, [messageId]: "loading" }));
       try {
-        const res = await fetch("/api/jared/speech", {
+        const res = await fetch(SPEECH_ENDPOINT[voice], {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ text }),
@@ -594,7 +600,7 @@ export default function GameBoard({
                                   ? "Replay Jared voice"
                                   : "Play Jared voice"
                             }
-                            onClick={() => void speakJared(m.id, text)}
+                            onClick={() => void speak(m.id, text, "jared")}
                             disabled={speechDisabled}
                             className="voice-button"
                             data-state={speechStatus}
@@ -626,12 +632,46 @@ export default function GameBoard({
                 prev && prev.role === "assistant"
                   ? verdicts[prev.id]
                   : undefined;
+              const speechStatus = speechByMsg[m.id] ?? "idle";
+              const speechDisabled =
+                !text.trim() || speechStatus === "loading";
               return (
                 <Message key={m.id} from="user" className="!max-w-full !ml-0">
                   <div className="flex flex-col gap-1 w-full">
-                    <span className="speaker-label speaker-label--player">
-                      ▌ YOU
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="speaker-label speaker-label--player">
+                        ▌ YOU
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={
+                          speechStatus === "error"
+                            ? "Retry your voice"
+                            : speechStatus === "playing"
+                              ? "Replay your voice"
+                              : "Play your voice"
+                        }
+                        title={
+                          speechStatus === "error"
+                            ? "Retry your voice"
+                            : speechStatus === "playing"
+                              ? "Replay your voice"
+                              : "Play your voice"
+                        }
+                        onClick={() => void speak(m.id, text, "advocate")}
+                        disabled={speechDisabled}
+                        className="voice-button voice-button--player"
+                        data-state={speechStatus}
+                      >
+                        {speechStatus === "loading" ? (
+                          <LoaderCircle aria-hidden size={16} />
+                        ) : speechStatus === "error" ? (
+                          <VolumeX aria-hidden size={16} />
+                        ) : (
+                          <Volume2 aria-hidden size={16} />
+                        )}
+                      </button>
+                    </div>
                     <MessageContent className="!bg-transparent !p-0 !rounded-none">
                       <div className="bubble-player whitespace-pre-wrap">
                         {text}

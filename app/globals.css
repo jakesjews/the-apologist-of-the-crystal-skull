@@ -409,6 +409,11 @@ body::before {
   background: rgba(7, 18, 12, 0.78);
   box-shadow: inset 0 0 8px rgba(114, 207, 87, 0.1);
 }
+.voice-button--player {
+  border-color: rgba(34, 165, 176, 0.35);
+  color: var(--cyan-ray);
+  box-shadow: inset 0 0 8px rgba(34, 165, 176, 0.12);
+}
 .voice-button:hover:not(:disabled) {
   color: var(--terminal-amber);
   border-color: rgba(228, 162, 60, 0.65);
