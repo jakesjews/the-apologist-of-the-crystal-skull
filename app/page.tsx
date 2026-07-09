@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { CustomMovieForm } from "@/components/custom-movie-form";
+import { DocketTheme } from "@/components/docket-theme";
 import { MOVIES } from "@/lib/movies";
 
 export default function Home() {
   return (
     <main className="relative z-10 flex-1 w-full mx-auto max-w-3xl px-6 pt-8 pb-24">
+      <DocketTheme />
       <div className="flex items-end justify-between border-b-2 border-[color:var(--ink)] pb-2 terminal text-[color:var(--ink)]">
         <span className="flex items-center gap-2">
           <span className="inline-block w-3 h-3 bg-[color:var(--atomic-red)] border border-[color:var(--ink)]" />
