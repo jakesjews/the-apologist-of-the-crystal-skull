@@ -28,6 +28,22 @@ description: Build, launch, and drive The Apologist to verify changes at the bro
   (components/docket-theme.tsx); check `paused`, `loop`, `currentTime`
   advancing. Autoplay is allowed on localhost in this Chrome profile.
 
+## Auth / email flows
+
+- The proxy auth wall (sessions + basic auth) is dev-mode bypassed;
+  verify it with `pnpm build && node_modules/.bin/next start -p 3001`.
+- Without `RESEND_API_KEY`, emails print to the server log
+  (`[email fallback …]`) — grep the task output file for magic links
+  and notification contents.
+- Server actions can be driven with curl for probes: fetch the page
+  HTML, grab the `$ACTION_ID_…` hidden-input name, and POST it as
+  `multipart/form-data` (`curl -F '$ACTION_ID_…=' -F 'id=…' …`).
+- Turnstile test keys live in `.env.local` (sitekey `1x…AA` passes
+  any token; secret `2x…AA` fails everything).
+- Local DB: `postgres://localhost:5432/apologist_dev`, started via
+  `pg_ctl -D /opt/homebrew/var/postgresql@18`; seed with
+  `node --env-file=.env.local scripts/setup-db.mjs`.
+
 ## Gotchas
 
 - `/play` calls the AI APIs (needs keys from `.env.local`); the home

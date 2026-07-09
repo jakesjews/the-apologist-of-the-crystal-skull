@@ -1,13 +1,49 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { SESSION_COOKIE, verifyToken } from "@/lib/auth";
+
 const REALM = 'Basic realm="The Apologist", charset="UTF-8"';
 
-export function proxy(req: NextRequest) {
+// Reachable without any credentials so strangers can petition and members
+// can request sign-in links.
+const PUBLIC_PATHS = [
+  "/signup",
+  "/api/signup",
+  "/login",
+  "/api/login",
+  "/api/auth/callback",
+];
+
+export async function proxy(req: NextRequest) {
   if (process.env.NODE_ENV !== "production") {
     return NextResponse.next();
   }
 
+  const { pathname } = req.nextUrl;
+
+  if (PUBLIC_PATHS.includes(pathname)) {
+    return NextResponse.next();
+  }
+
+  // The admissions desk stays behind the editor's password.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return requireBasicAuth(req);
+  }
+
+  // Everything else requires an approved-member session.
+  const cookie = req.cookies.get(SESSION_COOKIE)?.value;
+  if (cookie && (await verifyToken(cookie, "session"))) {
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  }
+  return NextResponse.redirect(new URL("/login", req.url));
+}
+
+function requireBasicAuth(req: NextRequest) {
   const expected = process.env.APP_PASSWORD;
   if (!expected) {
     return new NextResponse("Server is not configured.", { status: 500 });
