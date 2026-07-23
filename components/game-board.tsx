@@ -246,12 +246,13 @@ export default function GameBoard({
     [movie.id, setMessages, custom],
   );
 
-  const bootedRef = useRef(false);
   useEffect(() => {
-    if (bootedRef.current) return;
-    bootedRef.current = true;
-    startOpener(1);
+    // Defer the request until React's development-only effect replay settles,
+    // so its setup/cleanup check does not start and immediately cancel a call.
+    const timeout = window.setTimeout(() => startOpener(1), 0);
+
     return () => {
+      window.clearTimeout(timeout);
       openerControllerRef.current?.abort();
     };
   }, [startOpener]);

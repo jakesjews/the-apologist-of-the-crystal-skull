@@ -1,7 +1,10 @@
 import {
   convertToModelMessages,
+  createUIMessageStreamResponse,
   streamText,
+  toUIMessageStream,
   type ModelMessage,
+  type SystemModelMessage,
   type UIMessage,
 } from "ai";
 import { NextResponse } from "next/server";
@@ -57,14 +60,12 @@ export async function POST(req: Request) {
   // Two Anthropic cache breakpoints: the system prompt (stable for the whole
   // session) and the tail of the conversation (so each successive turn reuses
   // the prior turn's cached prefix).
-  const cached: ModelMessage[] = [
-    {
-      role: "system",
-      content: buildJaredSystem(movie, diff),
-      providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
-    },
-    ...modelMessages,
-  ];
+  const instructions: SystemModelMessage = {
+    role: "system",
+    content: buildJaredSystem(movie, diff),
+    providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+  };
+  const cached: ModelMessage[] = [...modelMessages];
   const tail = cached[cached.length - 1];
   if (tail && tail.role !== "system") {
     cached[cached.length - 1] = {
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: jaredModel(),
+    instructions,
     messages: cached,
     maxOutputTokens: 2500,
     providerOptions: {
@@ -88,5 +90,7 @@ export async function POST(req: Request) {
     },
   });
 
-  return result.toUIMessageStreamResponse();
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({ stream: result.stream }),
+  });
 }

@@ -1,4 +1,4 @@
-import { streamText } from "ai";
+import { createTextStreamResponse, streamText, toTextStream } from "ai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -46,12 +46,13 @@ export async function POST(req: Request) {
   const diff = profile(parsed.data.level);
   const result = streamText({
     model: jaredModel(),
+    abortSignal: req.signal,
+    instructions: {
+      role: "system",
+      content: buildJaredSystem(movie, diff),
+      providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+    },
     messages: [
-      {
-        role: "system",
-        content: buildJaredSystem(movie, diff),
-        providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
-      },
       {
         role: "user",
         content:
@@ -67,5 +68,7 @@ export async function POST(req: Request) {
     },
   });
 
-  return result.toTextStreamResponse();
+  return createTextStreamResponse({
+    stream: toTextStream({ stream: result.stream }),
+  });
 }

@@ -59,8 +59,8 @@ export async function POST(req: Request) {
         web_search: judgeWebSearchTool(),
       },
       toolChoice: "auto",
+      instructions: system,
       messages: [
-        { role: "system", content: system },
         {
           role: "user",
           content: `The completed argument transcript follows. Render your verdict per the rubric for level ${diff.level}.\n\n${transcriptBlock}`,

@@ -1,7 +1,10 @@
 import {
   convertToModelMessages,
+  createTextStreamResponse,
   streamText,
+  toTextStream,
   type ModelMessage,
+  type SystemModelMessage,
   type UIMessage,
 } from "ai";
 import { NextResponse } from "next/server";
@@ -60,14 +63,12 @@ export async function POST(req: Request) {
   })) as UIMessage[];
   const modelMessages = await convertToModelMessages(flipped);
 
-  const cached: ModelMessage[] = [
-    {
-      role: "system",
-      content: buildAdvocateSystem(movie, diff),
-      providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
-    },
-    ...modelMessages,
-  ];
+  const instructions: SystemModelMessage = {
+    role: "system",
+    content: buildAdvocateSystem(movie, diff),
+    providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+  };
+  const cached: ModelMessage[] = [...modelMessages];
   const tail = cached[cached.length - 1];
   if (tail && tail.role !== "system") {
     cached[cached.length - 1] = {
@@ -81,6 +82,7 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: jaredModel(),
+    instructions,
     messages: cached,
     maxOutputTokens: 3000,
     providerOptions: {
@@ -91,5 +93,7 @@ export async function POST(req: Request) {
     },
   });
 
-  return result.toTextStreamResponse();
+  return createTextStreamResponse({
+    stream: toTextStream({ stream: result.stream }),
+  });
 }
