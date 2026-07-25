@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { synthesizeSpeech } from "@/lib/speech";
+import { ADVOCATE_VOICE_SETTINGS, synthesizeSpeech } from "@/lib/speech";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -26,5 +26,6 @@ export async function POST(req: Request) {
   return synthesizeSpeech({
     text: parsed.data.text,
     voiceId: process.env.ELEVENLABS_ADVOCATE_VOICE_ID,
+    voiceSettings: ADVOCATE_VOICE_SETTINGS,
   });
 }

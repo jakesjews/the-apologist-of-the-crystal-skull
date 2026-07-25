@@ -29,6 +29,17 @@ const VOICE_SETTINGS = {
   use_speaker_boost: true,
 };
 
+// The advocate voice is an instant clone built from a short sample, so high
+// similarity and style amplification make it reproduce sibilant artifacts (a
+// lisp the speaker doesn't have). Trading similarity for stability smooths them.
+export const ADVOCATE_VOICE_SETTINGS = {
+  stability: 0.6,
+  similarity_boost: 0.55,
+  style: 0,
+  speed: 0.97,
+  use_speaker_boost: false,
+};
+
 export function cleanSpeechText(text: string) {
   let speechText = text
     .replace(/```[\s\S]*?```/g, " ")
@@ -60,9 +71,11 @@ export function cleanSpeechText(text: string) {
 export async function synthesizeSpeech({
   text,
   voiceId,
+  voiceSettings = VOICE_SETTINGS,
 }: {
   text: string;
   voiceId: string | undefined;
+  voiceSettings?: typeof VOICE_SETTINGS;
 }) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   const modelId = process.env.ELEVENLABS_MODEL_ID ?? DEFAULT_MODEL_ID;
@@ -96,7 +109,7 @@ export async function synthesizeSpeech({
         text: speech,
         model_id: modelId,
         language_code: "en",
-        voice_settings: VOICE_SETTINGS,
+        voice_settings: voiceSettings,
       }),
     });
   } catch {
