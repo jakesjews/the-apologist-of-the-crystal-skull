@@ -56,13 +56,13 @@ export async function POST(req: Request) {
       {
         role: "user",
         content:
-          "Open the argument. Launch into your ONE opening complaint, no preamble, no greeting. Keep it to 2–4 sentences, one focused point.",
+          "Open the argument. Launch into your ONE opening complaint, no preamble or greeting. Keep it punchy.",
       },
     ],
     maxOutputTokens: 2500,
+    telemetry: { functionId: "jared-opening" },
     providerOptions: {
       anthropic: {
-        thinking: { type: "adaptive" },
         effort: "medium",
       },
     },

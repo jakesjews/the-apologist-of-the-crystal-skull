@@ -82,9 +82,9 @@ export async function POST(req: Request) {
     instructions,
     messages: cached,
     maxOutputTokens: 2500,
+    telemetry: { functionId: "jared-reply" },
     providerOptions: {
       anthropic: {
-        thinking: { type: "adaptive" },
         effort: "medium",
       },
     },

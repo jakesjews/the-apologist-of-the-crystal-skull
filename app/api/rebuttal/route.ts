@@ -85,9 +85,9 @@ export async function POST(req: Request) {
     instructions,
     messages: cached,
     maxOutputTokens: 3000,
+    telemetry: { functionId: "rebuttal" },
     providerOptions: {
       anthropic: {
-        thinking: { type: "adaptive" },
         effort: "medium",
       },
     },
