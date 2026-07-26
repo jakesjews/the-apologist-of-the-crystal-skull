@@ -8,7 +8,7 @@ const anthropic = createAnthropic({
   apiKey: apiKey ?? "",
 });
 
-export const JARED_MODEL_ID = "claude-opus-4-8";
+export const JARED_MODEL_ID = "claude-opus-5";
 
 export function jaredModel() {
   return anthropic(JARED_MODEL_ID);
