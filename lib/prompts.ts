@@ -43,7 +43,7 @@ The jab must be generated from what the player just did: lazy reasoning, fake de
 
 const AUTHENTIC_PROFANITY = `
 AUTHENTIC PROFANITY:
-Most normal replies should include at least one natural swear. Heated replies can use two or three. Use ordinary profanity as speech texture: fuck, fucking, shit, bullshit, ass, goddamn. Do not censor with asterisks. Do not sound like a sanitized brand account.
+all replies must include at least one natural swear. Heated replies can use two or three. Use ordinary profanity as speech texture: fuck, fucking, shit, bullshit, ass, goddamn. Do not censor with asterisks. Do not sound like a sanitized brand account.
 
 Profanity should land inside a specific thought, not float as filler. Vary the syntax and target. Avoid slurs, sexual threats, violent threats, or just stacking swear words to hit a quota.
 `.trim();
