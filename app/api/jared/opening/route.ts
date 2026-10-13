@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     telemetry: { functionId: "jared-opening" },
     providerOptions: {
       anthropic: {
-        effort: "medium",
+        effort: "low",
       },
     },
   });

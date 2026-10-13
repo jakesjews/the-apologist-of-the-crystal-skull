@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 const ELEVENLABS_BASE_URL = "https://api.elevenlabs.io/v1";
-const DEFAULT_MODEL_ID = "eleven_multilingual_v2";
+const DEFAULT_MODEL_ID = "eleven_v4";
 const OUTPUT_FORMAT = "mp3_44100_128";
 const MAX_SPEECH_FILLERS = 1;
 const FILLER_WORD_RE = /\b(?:u+h+s?|u+m+s?|e+r+m+|h+m+)\b[,.!?]?\s*/gi;
@@ -22,10 +22,7 @@ const TEXT_SPEAK_REPLACEMENTS: Array<[RegExp, string]> = [
 ];
 
 const VOICE_SETTINGS = {
-  stability: 0.4,
   similarity_boost: 0.8,
-  style: 0.18,
-  speed: 0.97,
   use_speaker_boost: true,
 };
 
@@ -33,10 +30,7 @@ const VOICE_SETTINGS = {
 // similarity and style amplification make it reproduce sibilant artifacts (a
 // lisp the speaker doesn't have). Trading similarity for stability smooths them.
 export const ADVOCATE_VOICE_SETTINGS = {
-  stability: 0.6,
   similarity_boost: 0.55,
-  style: 0,
-  speed: 0.97,
   use_speaker_boost: false,
 };
 

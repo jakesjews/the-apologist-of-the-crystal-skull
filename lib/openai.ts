@@ -8,7 +8,7 @@ const openai = createOpenAI({
   apiKey: apiKey ?? "",
 });
 
-export const JUDGE_MODEL_ID = "gpt-5.4-mini";
+export const JUDGE_MODEL_ID = "gpt-6-luna";
 
 export function judgeModel() {
   return openai(JUDGE_MODEL_ID);
