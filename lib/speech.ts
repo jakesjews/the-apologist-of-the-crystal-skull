@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 const ELEVENLABS_BASE_URL = "https://api.elevenlabs.io/v1";
-const DEFAULT_MODEL_ID = "eleven_v4";
+const ELEVEN_LABS_MODEL = "eleven_v4";
 const OUTPUT_FORMAT = "mp3_44100_128";
 const MAX_SPEECH_FILLERS = 1;
 const FILLER_WORD_RE = /\b(?:u+h+s?|u+m+s?|e+r+m+|h+m+)\b[,.!?]?\s*/gi;
@@ -72,7 +72,7 @@ export async function synthesizeSpeech({
   voiceSettings?: typeof VOICE_SETTINGS;
 }) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
-  const modelId = process.env.ELEVENLABS_MODEL_ID ?? DEFAULT_MODEL_ID;
+  const modelId = ELEVEN_LABS_MODEL;
 
   if (!apiKey || !voiceId) {
     return NextResponse.json(
