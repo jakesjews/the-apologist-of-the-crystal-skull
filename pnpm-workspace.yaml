@@ -2,12 +2,9 @@ trustPolicy: no-downgrade
 update:
   githubActions: true
 allowBuilds:
-  msw: true
   sharp: true
   unrs-resolver: true
 trustPolicyExclude:
-  - 'cytoscape@3.34.1'
-  - 'semver@6.3.1'
   - 'eslint-import-resolver-typescript@3.10.1'
   - '@vercel/oidc@6.0.4'
   - '@vercel/cli-config@0.6.1'
@@ -30,7 +27,6 @@ overrides:
   "object.values": "npm:@nolyfill/object.values@^1"
   "safe-regex-test": "npm:@nolyfill/safe-regex-test@^1"
   "safer-buffer": "npm:@nolyfill/safer-buffer@^1"
-  "side-channel": "npm:@nolyfill/side-channel@^1"
   "string.prototype.includes": "npm:@nolyfill/string.prototype.includes@^1"
   "string.prototype.matchall": "npm:@nolyfill/string.prototype.matchall@^1"
   "string.prototype.repeat": "npm:@nolyfill/string.prototype.repeat@^1"

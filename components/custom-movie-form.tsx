@@ -12,7 +12,7 @@ export function CustomMovieForm() {
 
   const canSubmit = title.trim().length > 0 && !submitting;
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const t = title.trim();
     if (!t) return;
