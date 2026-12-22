@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       ],
       maxOutputTokens: 4000,
       providerOptions: {
-        openai: { reasoningEffort: "low" },
+        openai: { reasoningEffort: "medium" },
       },
     });
 
