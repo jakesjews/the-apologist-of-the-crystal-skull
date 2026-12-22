@@ -1,4 +1,3 @@
-dedupePeers: true
 trustPolicy: no-downgrade
 update:
   githubActions: true
@@ -10,6 +9,9 @@ trustPolicyExclude:
   - 'cytoscape@3.34.1'
   - 'semver@6.3.1'
   - 'eslint-import-resolver-typescript@3.10.1'
+  - '@vercel/oidc@6.0.4'
+  - '@vercel/cli-config@0.6.1'
+  - '@vercel/cli-exec@2.0.2'
 overrides:
   "array-includes": "npm:@nolyfill/array-includes@^1"
   "array.prototype.findlast": "npm:@nolyfill/array.prototype.findlast@^1"

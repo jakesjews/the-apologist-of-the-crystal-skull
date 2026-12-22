@@ -86,6 +86,13 @@ export async function POST(req: Request) {
     providerOptions: {
       anthropic: {
         effort: "low",
+        // Winning an exchange raises the level, which rewrites the system
+        // prompt mid-conversation. Thinking blocks are bound to the prompt they
+        // were created under, so drop stale ones instead of getting a 400.
+        thinking: {
+          type: "adaptive",
+          blockBinding: { prefixMismatchBehavior: "drop_block" },
+        },
       },
     },
   });
