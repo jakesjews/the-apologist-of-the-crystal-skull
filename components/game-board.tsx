@@ -275,11 +275,16 @@ export default function GameBoard({
     });
   }, [messages, progress.humiliation]);
 
-  // Judge a single exchange (last Jared message + this player rebuttal).
+  // Judge a single exchange (last Jared message + this player rebuttal), with
+  // the earlier rounds along as context.
   // Key verdicts by the Jared-message id so the lookup survives whatever id
   // useChat's internal transport assigns to the user message.
   const judgeExchange = useCallback(
-    async (jaredMsg: UIMessage, playerMsg: UIMessage) => {
+    async (
+      earlier: UIMessage[],
+      jaredMsg: UIMessage,
+      playerMsg: UIMessage,
+    ) => {
       const key = jaredMsg.id;
       setVerdicts((v) => ({ ...v, [key]: "pending" }));
       try {
@@ -289,7 +294,7 @@ export default function GameBoard({
           body: JSON.stringify({
             movieId: movie.id,
             level,
-            messages: [jaredMsg, playerMsg],
+            messages: [...earlier, jaredMsg, playerMsg],
             custom,
           }),
         });
@@ -475,7 +480,10 @@ export default function GameBoard({
         parts: [{ type: "text", text }],
       } as UIMessage;
 
-      if (lastJared) void judgeExchange(lastJared, playerMsg);
+      if (lastJared) {
+        const earlier = messages.slice(0, messages.indexOf(lastJared));
+        void judgeExchange(earlier, lastJared, playerMsg);
+      }
       void sendMessage(
         { text },
         { body: { movieId: movie.id, level, custom } },

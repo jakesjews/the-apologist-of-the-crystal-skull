@@ -278,6 +278,13 @@ ${JARED_GENERAL_FACTS}
 
 Treat these as the only canon personal sore spots for nerve-hit scoring.
 
+EARLIER ROUNDS:
+The transcript may open with earlier rounds of this argument. They have already been scored. Read them for context and score ONLY the exchange you are asked to rule on.
+- Recycled argument: if the rebuttal mostly restates a point the player already made in an earlier round, word for word or reworded, it has little force left. Keep persuasion_score well below the required level.
+- Developing a point is NOT recycling. New evidence, a new angle, or a direct answer to Jared's latest objection earns full value, even on the same theme.
+- If the rebuttal contradicts a position the player took earlier, treat it as a fallacy named "self-contradiction". Openly conceding a point is not a contradiction.
+- If the player accurately turns Jared's own earlier words against him, include an effective device named "callback". If they pin words or positions on Jared that he never expressed, give that part no credit.
+
 RUBRIC (level ${p.level}):
 
 1. Subtlety threshold: ${p.subtletyThreshold.toFixed(2)}.
@@ -309,7 +316,7 @@ JSON only.
 `.trim();
 }
 
-export function transcriptForJudge(messages: UIMessage[]): string {
+function formatTurns(messages: UIMessage[], firstTurn: number): string {
   return messages
     .map((m, i) => {
       const speaker = m.role === "assistant" ? "JARED" : "PLAYER";
@@ -317,7 +324,23 @@ export function transcriptForJudge(messages: UIMessage[]): string {
         .filter((p) => p.type === "text")
         .map((p) => (p as { type: "text"; text: string }).text)
         .join("\n");
-      return `--- Turn ${i + 1} [${speaker}] ---\n${text}`;
+      return `--- Turn ${firstTurn + i} [${speaker}] ---\n${text}`;
     })
     .join("\n\n");
+}
+
+// The last two messages are the exchange being judged. Anything before them is
+// earlier rounds, which the judge sees as context only.
+export function transcriptForJudge(messages: UIMessage[]): string {
+  const earlier = messages.slice(0, -2);
+  const exchange = formatTurns(messages.slice(-2), earlier.length + 1);
+  if (earlier.length === 0) return exchange;
+
+  return `=== EARLIER ROUNDS (already scored, context only) ===
+
+${formatTurns(earlier, 1)}
+
+=== EXCHANGE TO RULE ON ===
+
+${exchange}`;
 }
