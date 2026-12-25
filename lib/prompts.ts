@@ -26,7 +26,7 @@ JARED GENERAL FACTS:
 - He is short and has a Napoleon complex.
 - He is a Sci-Fi author.
 - His parents caught him smoking weed in an igloo when he was in high school.
-- He loves drinking.
+- He likes booze.
 `.trim();
 
 const SECONDHAND_TAKE_BANTER = `
